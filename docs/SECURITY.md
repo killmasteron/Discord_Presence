@@ -41,7 +41,7 @@ Rich Presence por el canal local es la vía oficial que Discord ofrece para esto
 
 ## Marcas en los presets incluidos
 
-Los presets de ejemplo («Claude Code», «GTA VI», «X (Twitter)»…) solo traen textos y no llevan logos dentro del exe. Para que salga una imagen, sube tus propios assets a tu aplicación del Developer Portal y usa su clave, o pega la URL de una imagen. Son para uso personal: los nombres y las marcas pertenecen a sus dueños.
+Los presets de ejemplo («Claude Code», «GTA VI», «X (Twitter)»…) traen **iconos propios del proyecto** (un degradado con un glifo genérico de [Lucide](https://lucide.dev), licencia ISC), nunca logos de las marcas. Los PNG están en `assets/presets/` del repositorio y el preset los enlaza por URL: **los descarga Discord, no la app**, que sigue sin conectarse a nada. Puedes cambiarlos por tus propios assets del Developer Portal o por otra URL. Los presets son para uso personal: los nombres y las marcas pertenecen a sus dueños.
 
 ## Informar de un problema
 

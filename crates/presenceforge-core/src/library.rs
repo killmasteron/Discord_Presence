@@ -493,7 +493,10 @@ mod tests {
         assert_eq!(updated.len(), builtin::builtins().len() - 1);
         assert_eq!(doc.presets[1].title, "Mi GTA");
         assert_eq!(doc.presets[1].builtin.as_ref().unwrap().rev, 0);
-        assert_eq!(doc.presets[0].builtin.as_ref().unwrap().rev, 1);
+        assert_eq!(
+            doc.presets[0].builtin.as_ref().unwrap().rev,
+            builtin::builtins()[0].rev
+        );
     }
 
     #[test]

@@ -167,6 +167,7 @@ const RPC_SHAPED_ALLOWED: &[&str] = &[
     "ACTIVITY_JOIN",
     "PRESENCEFORGE_LOG",
     "CARGO_PKG_VERSION",
+    "CARGO_MANIFEST_DIR",
 ];
 
 /// Crates de red que no deben entrar en el árbol de dependencias.

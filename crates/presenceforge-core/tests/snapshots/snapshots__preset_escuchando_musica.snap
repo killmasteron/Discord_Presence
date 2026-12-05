@@ -2,4 +2,4 @@
 source: crates/presenceforge-core/tests/snapshots.rs
 expression: json
 ---
-{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"Música","type":2,"details":"Escuchando música","state":"Mi lista de reproducción","timestamps":{"start":1796469777000}}},"nonce":"pf-1-1"}
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"Música","type":2,"details":"Escuchando música","state":"Mi lista de reproducción","timestamps":{"start":1796469777000,"end":1796469987000},"assets":{"large_image":"https://raw.githubusercontent.com/alexdevsys/Discord_Presence/main/assets/presets/v1/musica.png","large_text":"Sonando ahora"}}},"nonce":"pf-1-1"}

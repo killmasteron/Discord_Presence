@@ -2,4 +2,4 @@
 source: crates/presenceforge-core/tests/snapshots.rs
 expression: json
 ---
-{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"AFK","type":0,"details":"AFK","state":"Vuelvo enseguida"}},"nonce":"pf-1-1"}
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"AFK","type":0,"details":"AFK","state":"Vuelvo enseguida","assets":{"large_image":"https://raw.githubusercontent.com/alexdevsys/Discord_Presence/main/assets/presets/v1/afk.png","large_text":"Ahora vuelvo"}}},"nonce":"pf-1-1"}

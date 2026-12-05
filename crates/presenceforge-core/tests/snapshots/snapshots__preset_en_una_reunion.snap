@@ -2,4 +2,4 @@
 source: crates/presenceforge-core/tests/snapshots.rs
 expression: json
 ---
-{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"Reunión","type":0,"details":"En una reunión","state":"No molestar","timestamps":{"start":1796469777000}}},"nonce":"pf-1-1"}
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"Reunión","type":0,"details":"En una reunión","state":"No molestar","timestamps":{"start":1796469777000},"assets":{"large_image":"https://raw.githubusercontent.com/alexdevsys/Discord_Presence/main/assets/presets/v1/reunion.png","large_text":"En llamada"}}},"nonce":"pf-1-1"}

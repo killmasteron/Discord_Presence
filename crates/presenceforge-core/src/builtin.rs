@@ -4,11 +4,21 @@
 //! su contenido, sube la revisión: los presets que el usuario no modificó se actualizan
 //! solos y los modificados conservan sus cambios (`library`).
 //!
-//! No incluyen logos de terceros (§3.4 de la especificación): solo textos. El usuario
-//! puede añadir una imagen propia (asset de su aplicación o URL).
+//! No incluyen logos de terceros (§3.4 de la especificación). Sus imágenes son iconos
+//! propios del proyecto (`tools/assets/preset-icons.mjs`), publicados en el repositorio y
+//! enlazados por URL https: los descarga Discord, no la app, y el exe no los lleva dentro.
+//! El usuario puede cambiarlos por un asset de su aplicación o por otra URL.
 
 use crate::discord::ActivityType;
-use crate::preset::{ActivityTemplate, ButtonTemplate, Field, TimeMode};
+use crate::preset::{ActivityTemplate, ButtonTemplate, Field, ImageTemplate, TimeMode};
+
+/// Carpeta pública de las imágenes de los presets incluidos. Si cambia un dibujo, va a
+/// una carpeta nueva (`v2/`): Discord guarda las imágenes en caché por URL.
+pub const IMAGE_BASE: &str =
+    "https://raw.githubusercontent.com/alexdevsys/Discord_Presence/main/assets/presets/v1";
+
+/// Revisión actual del contenido de los presets incluidos (2: imágenes y «Reproduciendo»).
+const REV: u32 = 2;
 
 /// Definición de un preset por defecto.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,18 +64,34 @@ fn template(
     }
 }
 
+/// Preset incluido con su imagen grande (`<IMAGE_BASE>/<clave>.png`).
 fn preset(
     key: &'static str,
     title: &'static str,
     tags: &'static [&'static str],
-    activity: ActivityTemplate,
+    mut activity: ActivityTemplate,
+    image_text: &str,
 ) -> BuiltinPreset {
+    activity.large_image = Field::on(ImageTemplate {
+        image: format!("{IMAGE_BASE}/{key}.png"),
+        text: Field::on(image_text.to_owned()),
+        url: Field::off(),
+    });
     BuiltinPreset {
         key,
-        rev: 1,
+        rev: REV,
         title,
         tags,
         activity,
+    }
+}
+
+/// «Reproduciendo» en bucle: barra de progreso con Escuchando o Viendo.
+const fn playing_for(seconds: u32) -> TimeMode {
+    TimeMode::Progress {
+        seconds,
+        position_secs: 0,
+        repeat: true,
     }
 }
 
@@ -95,6 +121,7 @@ pub fn builtins() -> Vec<BuiltinPreset> {
             "Claude Code",
             &["programación", "IA"],
             claude,
+            "Programando con IA",
         ),
         preset(
             "gta-vi",
@@ -107,12 +134,14 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "Vice City",
                 SinceActivation,
             ),
+            "Rumbo a Vice City",
         ),
         preset(
             "x",
             "X (Twitter)",
             &["redes"],
             template(Watching, "X", "Scrolleando el timeline", "En X", None),
+            "Leyendo el timeline",
         ),
         preset(
             "vs-code",
@@ -125,6 +154,7 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "Editando código",
                 SinceActivation,
             ),
+            "Escribiendo código",
         ),
         preset(
             "musica",
@@ -135,8 +165,9 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "Música",
                 "Escuchando música",
                 "Mi lista de reproducción",
-                SinceActivation,
+                playing_for(210),
             ),
+            "Sonando ahora",
         ),
         preset(
             "estudiando",
@@ -149,6 +180,7 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "Concentración total",
                 SinceActivation,
             ),
+            "Modo estudio",
         ),
         preset(
             "reunion",
@@ -161,12 +193,14 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "No molestar",
                 SinceActivation,
             ),
+            "En llamada",
         ),
         preset(
             "afk",
             "AFK / Vuelvo enseguida",
             &["estado"],
             template(Playing, "AFK", "AFK", "Vuelvo enseguida", None),
+            "Ahora vuelvo",
         ),
         preset(
             "streameando",
@@ -180,6 +214,7 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "Pásate a saludar",
                 SinceActivation,
             ),
+            "En directo",
         ),
         preset(
             "serie",
@@ -190,8 +225,9 @@ pub fn builtins() -> Vec<BuiltinPreset> {
                 "Serie",
                 "Viendo una serie",
                 "Episodio nuevo",
-                None,
+                playing_for(2640),
             ),
+            "Un episodio más",
         ),
     ]
 }
@@ -217,6 +253,15 @@ mod tests {
             assert!(b.activity.check().is_ok(), "{}", b.key);
             assert!(b.rev >= 1);
             assert_eq!(find(b.key).as_ref(), Some(b));
+            let image = &b.activity.large_image;
+            assert!(image.enabled, "{}", b.key);
+            assert_eq!(image.value.image, format!("{IMAGE_BASE}/{}.png", b.key));
+            assert!(image.value.image.len() <= 256);
+            // El PNG existe en el repositorio (los presets lo enlazan por URL).
+            let png = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../assets/presets/v1")
+                .join(format!("{}.png", b.key));
+            assert!(png.is_file(), "falta {}", png.display());
         }
         assert_eq!(find("no-existe"), None);
     }
