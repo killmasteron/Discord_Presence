@@ -322,6 +322,10 @@ WebView2 son 6 procesos; su memoria comprometida (~265 MB) la infla el proceso G
 
 La E2E, el benchmark y las capturas prueban la release real, así que los argumentos no pueden quedar detrás de `debug_assertions`. Para que un acceso directo manipulado no lleve la app a un pipe o una carpeta de otro equipo, el shell exige un pipe local (`\\.\pipe\…` o `\\?\pipe\…`, sin más barras) y una carpeta absoluta que no sea UNC. Si no se cumple, la app **no arranca** (nunca cae al Discord real con otro destino).
 
+## D-056 · «Reproduciendo»: barra de progreso con `start` y `end`
+
+Discord dibuja una barra de progreso cuando una actividad «Escuchando» o «Viendo» trae inicio y fin (comprobado en Discord real, F07–F08 de la sonda). El modo `progress` envía `start = activación − posición` y `end = start + duración`, sin campos nuevos. Con «repetir», el motor programa un refresco al final de cada vuelta y envía la siguiente como cambio automático, así que pasa por el espaciado de 15 s; la duración mínima de 30 s deja como mucho un envío cada 30 s. Con otro tipo de actividad Discord muestra una cuenta atrás, y el editor lo avisa con un botón para pasar a «Escuchando».
+
 ## Justificación de dependencias
 
 Regla: cada crate o paquete npm necesita una línea aquí con su motivo y la alternativa sin dependencia considerada.

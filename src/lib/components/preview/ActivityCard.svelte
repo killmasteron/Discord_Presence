@@ -5,6 +5,7 @@
   import type { ActivityView } from '../../bindings/ActivityView';
   import type { ImageView } from '../../bindings/ImageView';
   import type { UserView } from '../../bindings/UserView';
+  import { formatClock } from '../../clock';
   import { type Key, t } from '../../i18n/index.svelte';
 
   interface Props {
@@ -40,6 +41,16 @@
     const s = String(total % 60).padStart(2, '0');
     return h > 0 ? `${String(h)}:${m}:${s}` : `${m}:${s}`;
   }
+
+  /** Escuchando o Viendo con inicio y fin: Discord dibuja una barra de progreso. */
+  const progress = $derived.by(() => {
+    const { start, end } = activity;
+    if (start === null || end === null || end <= start) return null;
+    if (activity.kind !== 'listening' && activity.kind !== 'watching') return null;
+    const total = (end - start) / 1000;
+    const elapsed = Math.min(total, Math.max(0, (now - start) / 1000));
+    return { elapsed, total };
+  });
 
   const time = $derived.by(() => {
     if (activity.end !== null) return t('editor.previewLeft', { time: clock(activity.end - now) });
@@ -123,7 +134,21 @@
               })}{/if}
           </p>
         {/if}
-        {#if time}<p class="line time">{time}</p>{/if}
+        {#if progress}
+          <div class="progress">
+            <progress
+              max={Math.round(progress.total)}
+              value={Math.round(progress.elapsed)}
+              aria-label={t('editor.previewProgress', {
+                elapsed: formatClock(progress.elapsed),
+                total: formatClock(progress.total),
+              })}
+            ></progress>
+            <span class="progress-times" aria-hidden="true"
+              ><span>{formatClock(progress.elapsed)}</span><span>{formatClock(progress.total)}</span></span
+            >
+          </div>
+        {:else if time}<p class="line time">{time}</p>{/if}
       </div>
     </div>
     {#if activity.buttons.length > 0}
@@ -229,6 +254,37 @@
     color: var(--dc-link);
   }
   .time {
+    font-variant-numeric: tabular-nums;
+  }
+  .progress {
+    margin-top: 6px;
+  }
+  .progress progress {
+    display: block;
+    width: 100%;
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--dc-button);
+  }
+  .progress progress::-webkit-progress-bar {
+    background: var(--dc-button);
+  }
+  .progress progress::-webkit-progress-value {
+    background: var(--dc-ink);
+    border-radius: 2px;
+  }
+  .progress progress::-moz-progress-bar {
+    background: var(--dc-ink);
+  }
+  .progress-times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--dc-muted);
     font-variant-numeric: tabular-nums;
   }
   .buttons {

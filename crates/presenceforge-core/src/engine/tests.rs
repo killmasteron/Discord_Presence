@@ -279,6 +279,41 @@ async fn templates_refresh_on_the_minute_in_background() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn progress_with_repeat_sends_each_lap_in_background() {
+    let rig = Rig::new();
+    let id = rig.user_preset("Canción", "Sonando");
+    let mut preset = rig
+        .h()
+        .snapshot()
+        .presets
+        .into_iter()
+        .find(|p| p.preset.id == id)
+        .unwrap()
+        .preset;
+    preset.activity.time = TimeMode::Progress {
+        seconds: 30,
+        position_secs: 0,
+        repeat: true,
+    };
+    rig.h().preset_update(preset, None).unwrap();
+    rig.h().activate(&id).unwrap();
+    let ends = |rig: &Rig| {
+        let a = rig.rec.last().activity.unwrap();
+        let ts = a.activity().timestamps.unwrap();
+        (ts.start.unwrap(), ts.end.unwrap())
+    };
+    let (start, end) = ends(&rig);
+    assert_eq!(end - start, 30_000);
+    let before = rig.rec.sends();
+    advance(29_000).await;
+    assert_eq!(rig.rec.sends(), before);
+    advance(1_100).await;
+    assert_eq!(rig.rec.sends(), before + 1);
+    assert_eq!(ends(&rig), (end, end + 30_000));
+    assert_eq!(rig.rec.last().priority, Priority::Background);
+}
+
+#[tokio::test(start_paused = true)]
 async fn rotation_advances_and_survives_without_a_window() {
     let rig = Rig::new();
     let a = rig.user_preset("A", "Primero");

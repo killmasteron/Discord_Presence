@@ -129,6 +129,29 @@ describe('editor', () => {
     expect(updates().at(-1)?.args?.['editKey']).toBe('state');
   });
 
+  it('«Reproduciendo» guarda duración y posición y dibuja la barra con «Escuchando»', async () => {
+    await openEditor();
+    await page.getByLabelText('Mostrar', { exact: true }).selectOptions('progress');
+    const duration = page.getByLabelText('Duración total');
+    await duration.fill('4:00');
+    await userEvent.tab();
+    await page.getByLabelText('Empieza en').fill('1:30');
+    await userEvent.tab();
+    await expect
+      .poll(() => app.preset('p_mock_claude-code')?.activity.time, { timeout: 2000 })
+      .toEqual({ kind: 'progress', seconds: 240, positionSecs: 90, repeat: true });
+
+    // Un valor que no es un reloj no cambia nada y el campo vuelve a mostrar el anterior.
+    await duration.fill('abc');
+    await userEvent.tab();
+    await expect.element(duration).toHaveValue('4:00');
+
+    await page.getByRole('button', { name: 'Usar «Escuchando»' }).click();
+    await expect.poll(() => app.preset('p_mock_claude-code')?.activity.kind, { timeout: 2000 }).toBe('listening');
+    await expect.element(page.getByRole('button', { name: 'Usar «Escuchando»' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('progressbar').first()).toBeVisible();
+  });
+
   it('como mucho dos botones', async () => {
     await openEditor();
     await page.getByRole('button', { name: 'Añadir botón' }).click();

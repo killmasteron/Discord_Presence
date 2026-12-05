@@ -133,8 +133,18 @@ export function mockPreview(title: string, t: ActivityTemplate): PreviewView {
     state: t.state.enabled
       ? { text: text('state', t.state.value), url: t.stateUrl.enabled ? t.stateUrl.value : null }
       : null,
-    start: t.time.kind === 'none' ? null : Date.now(),
-    end: null,
+    start:
+      t.time.kind === 'none'
+        ? null
+        : t.time.kind === 'progress'
+          ? Date.now() - t.time.positionSecs * 1000
+          : Date.now(),
+    end:
+      t.time.kind === 'progress'
+        ? Date.now() + (t.time.seconds - t.time.positionSecs) * 1000
+        : t.time.kind === 'fixedDuration'
+          ? Date.now() + t.time.seconds * 1000
+          : null,
     largeImage: t.largeImage.enabled
       ? {
           image: t.largeImage.value.image,

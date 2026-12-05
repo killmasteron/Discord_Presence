@@ -15,4 +15,16 @@ atMs: number, } | { "kind": "fixedDuration",
 /**
  * Segundos.
  */
-seconds: number, } | { "kind": "localTime" } | { "kind": "persistent" };
+seconds: number, } | { "kind": "localTime" } | { "kind": "persistent" } | { "kind": "progress", 
+/**
+ * Duración total (segundos).
+ */
+seconds: number, 
+/**
+ * Posición al activar (segundos desde el principio).
+ */
+positionSecs: number, 
+/**
+ * Al terminar, vuelve a empezar.
+ */
+repeat: boolean, };

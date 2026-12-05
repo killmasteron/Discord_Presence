@@ -15,6 +15,7 @@
   import type { PreviewView } from '../bindings/PreviewView';
   import type { StatusDisplayType } from '../bindings/StatusDisplayType';
   import type { TimeMode } from '../bindings/TimeMode';
+  import { formatClock, parseClock } from '../clock';
   import EmptyState from '../components/EmptyState.svelte';
   import FormField from '../components/FormField.svelte';
   import ActivityCard from '../components/preview/ActivityCard.svelte';
@@ -221,6 +222,7 @@
     { id: 'sinceDate', key: 'editor.timeSinceDate' },
     { id: 'untilDate', key: 'editor.timeUntilDate' },
     { id: 'fixedDuration', key: 'editor.timeFixedDuration' },
+    { id: 'progress', key: 'editor.timeProgress' },
     { id: 'localTime', key: 'editor.timeLocalTime' },
   ];
   const VARIANTS = [
@@ -242,9 +244,32 @@
           ? { kind, atMs: now + 3_600_000 }
           : kind === 'fixedDuration'
             ? { kind, seconds: 3600 }
-            : { kind };
+            : kind === 'progress'
+              ? { kind, seconds: 225, positionSecs: 0, repeat: true }
+              : { kind };
     draft.activity.time = mode;
     changed('time');
+  }
+
+  /** Límites de «Reproduciendo» (los mismos que valida el núcleo). */
+  const PROGRESS_MIN = 30;
+  const PROGRESS_MAX = 86_400;
+
+  /** Aplica un reloj escrito a la duración o la posición; si no vale, deja el anterior. */
+  function setProgress(input: HTMLInputElement, field: 'seconds' | 'positionSecs'): void {
+    const time = draft?.activity.time;
+    if (time?.kind !== 'progress') return;
+    const value = parseClock(input.value);
+    if (value !== null) {
+      if (field === 'seconds') {
+        time.seconds = Math.min(PROGRESS_MAX, Math.max(PROGRESS_MIN, value));
+        time.positionSecs = Math.min(time.positionSecs, time.seconds - 1);
+      } else {
+        time.positionSecs = Math.min(time.seconds - 1, value);
+      }
+      changed('time');
+    }
+    input.value = formatClock(time[field]);
   }
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -634,6 +659,74 @@
                 }}
               />
             </FormField>
+          {:else if a.time.kind === 'progress'}
+            {@const time = a.time}
+            <div class="grid grid-cols-2 gap-4">
+              <FormField
+                id="progress-duration"
+                label={t('editor.progressDuration')}
+                hint={t('editor.progressClockHint')}
+              >
+                <input
+                  id="progress-duration"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="8"
+                  placeholder="3:45"
+                  class="pf-input"
+                  aria-describedby="progress-duration-hint"
+                  value={formatClock(time.seconds)}
+                  onchange={(e) => {
+                    setProgress(e.currentTarget, 'seconds');
+                  }}
+                />
+              </FormField>
+              <FormField
+                id="progress-position"
+                label={t('editor.progressPosition')}
+                hint={t('editor.progressPositionHint')}
+              >
+                <input
+                  id="progress-position"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="8"
+                  placeholder="0:00"
+                  class="pf-input"
+                  aria-describedby="progress-position-hint"
+                  value={formatClock(time.positionSecs)}
+                  onchange={(e) => {
+                    setProgress(e.currentTarget, 'positionSecs');
+                  }}
+                />
+              </FormField>
+            </div>
+            <div class="flex flex-col gap-1">
+              <Toggle
+                checked={time.repeat}
+                label={t('editor.progressRepeat')}
+                onchange={(on: boolean) => {
+                  time.repeat = on;
+                  changed('time');
+                }}
+              />
+              <p class="pf-hint">{t('editor.progressRepeatHint')}</p>
+            </div>
+            {#if a.kind !== 'listening' && a.kind !== 'watching'}
+              <div
+                class="flex flex-wrap items-center gap-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-ink"
+              >
+                <p class="min-w-0 flex-1">{t('editor.progressKindHint')}</p>
+                <button
+                  type="button"
+                  class="pf-btn pf-btn-secondary"
+                  onclick={() => {
+                    a.kind = 'listening';
+                    changed('kind');
+                  }}>{t('editor.progressUseListening')}</button
+                >
+              </div>
+            {/if}
           {/if}
         </section>
 

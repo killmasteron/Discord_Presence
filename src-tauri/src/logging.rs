@@ -22,8 +22,10 @@ pub(crate) fn init(dir: &Path) -> Option<WorkerGuard> {
         .build(dir)
         .ok()?;
     let (writer, guard) = tracing_appender::non_blocking(appender);
-    let filter =
-        EnvFilter::try_from_env("PRESENCEFORGE_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    // Solo nuestros mensajes en `info` (versión, arranque, apagado); las dependencias, a
+    // partir de `warn`, para que ningún mensaje ajeno deje rutas u otros datos del equipo.
+    let filter = EnvFilter::try_from_env("PRESENCEFORGE_LOG")
+        .unwrap_or_else(|_| EnvFilter::new("warn,presenceforge=info,presenceforge_core=info"));
     tracing_subscriber::fmt()
         .with_writer(writer)
         .with_ansi(false)

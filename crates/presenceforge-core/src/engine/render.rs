@@ -122,6 +122,25 @@ pub fn render_activity(
             Some((Some(ms(midnight)), None))
         }
         TimeMode::Persistent => Some((Some(ms(persistent_start.unwrap_or(activated))), None)),
+        TimeMode::Progress {
+            seconds,
+            position_secs,
+            repeat,
+        } => {
+            let len = i64::from(seconds.max(1)) * 1000;
+            let mut start = activated - i64::from(position_secs.min(seconds)) * 1000;
+            if repeat {
+                // Vuelta en curso; al acabar, el motor vuelve a renderizar y envía la
+                // siguiente (como mucho una cada `PROGRESS_MIN_SECS`).
+                let now = ctx.now.utc_ms;
+                if now >= start + len {
+                    start += (now - start) / len * len;
+                }
+                let next = start + len;
+                r.refresh_at = Some(r.refresh_at.map_or(next, |cur| cur.min(next)));
+            }
+            Some((Some(ms(start)), Some(ms(start + len))))
+        }
     }
     .map(|(start, end)| Timestamps { start, end });
 
@@ -267,6 +286,38 @@ mod tests {
         let r = render_activity(&t, &ctx(), None);
         assert_eq!(r.activity.timestamps.unwrap().start, Some(ms(midnight)));
         assert_eq!(r.refresh_at, Some(midnight + DAY_MS));
+    }
+
+    #[test]
+    fn progress_sends_start_and_end_and_loops_when_asked() {
+        let mut t = full();
+        t.details = Field::on("Sin variables".into());
+        let second = 1000;
+        let activated = ctx().activated_ms; // hace 600 s
+        t.time = TimeMode::Progress {
+            seconds: 240,
+            position_secs: 30,
+            repeat: false,
+        };
+        let r = render_activity(&t, &ctx(), None);
+        let ts = r.activity.timestamps.unwrap();
+        assert_eq!(ts.start, Some(ms(activated - 30 * second)));
+        assert_eq!(ts.end, Some(ms(activated + 210 * second)));
+        assert_eq!(r.refresh_at, None);
+
+        // Con «repetir»: 630 s desde el inicio virtual → tercera vuelta (empezó en 480 s).
+        t.time = TimeMode::Progress {
+            seconds: 240,
+            position_secs: 30,
+            repeat: true,
+        };
+        let r = render_activity(&t, &ctx(), None);
+        let ts = r.activity.timestamps.unwrap();
+        let lap = activated + 450 * second;
+        assert_eq!(ts.start, Some(ms(lap)));
+        assert_eq!(ts.end, Some(ms(lap + 240 * second)));
+        assert_eq!(r.refresh_at, Some(lap + 240 * second));
+        assert!(r.activity.validate().is_valid());
     }
 
     #[test]

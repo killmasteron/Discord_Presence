@@ -28,6 +28,12 @@ pub const TAG_MAX: usize = 24;
 /// Duración fija máxima (un año).
 pub const FIXED_DURATION_MAX_SECS: u32 = 31_536_000;
 
+/// Duración mínima de [`TimeMode::Progress`]: con «repetir», cada vuelta es un envío
+/// automático, así que nunca más de uno cada 30 s (el limitador exige 15 s).
+pub const PROGRESS_MIN_SECS: u32 = 30;
+/// Duración máxima de [`TimeMode::Progress`] (24 h).
+pub const PROGRESS_MAX_SECS: u32 = 86_400;
+
 /// Identificador estable de un preset (`p_` + 16 dígitos hexadecimales).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, type = "string"))]
@@ -214,6 +220,16 @@ pub enum TimeMode {
     LocalTime,
     /// Transcurrido que sobrevive a reinicios de la app.
     Persistent,
+    /// «Reproduciendo»: inicio y fin, que Discord dibuja como barra de progreso con
+    /// Escuchando o Viendo (con otro tipo, cuenta atrás).
+    Progress {
+        /// Duración total (segundos).
+        seconds: u32,
+        /// Posición al activar (segundos desde el principio).
+        position_secs: u32,
+        /// Al terminar, vuelve a empezar.
+        repeat: bool,
+    },
 }
 
 /// Plantilla de actividad: todo lo que el editor permite tocar.
@@ -406,6 +422,15 @@ impl ActivityTemplate {
             {
                 Err(PresetError::DurationOutOfRange)
             }
+            TimeMode::Progress {
+                seconds,
+                position_secs,
+                ..
+            } if !(PROGRESS_MIN_SECS..=PROGRESS_MAX_SECS).contains(&seconds)
+                || position_secs >= seconds =>
+            {
+                Err(PresetError::DurationOutOfRange)
+            }
             _ => Ok(()),
         }
     }
@@ -563,6 +588,24 @@ mod tests {
         p.activity.time = TimeMode::UntilDate { at_ms: 5 };
         assert_eq!(p.check(), Err(PresetError::DateOutOfRange));
         let mut p = preset();
+        p.activity.time = TimeMode::Progress {
+            seconds: 29,
+            position_secs: 0,
+            repeat: false,
+        };
+        assert!(matches!(p.check(), Err(PresetError::DurationOutOfRange)));
+        p.activity.time = TimeMode::Progress {
+            seconds: 200,
+            position_secs: 200,
+            repeat: true,
+        };
+        assert!(matches!(p.check(), Err(PresetError::DurationOutOfRange)));
+        p.activity.time = TimeMode::Progress {
+            seconds: 200,
+            position_secs: 199,
+            repeat: true,
+        };
+        assert!(p.check().is_ok());
         p.activity.time = TimeMode::FixedDuration { seconds: 0 };
         assert_eq!(p.check(), Err(PresetError::DurationOutOfRange));
     }
