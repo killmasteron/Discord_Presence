@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-presets-reset-builtin"
+description = "Enables the presets_reset_builtin command without any pre-configured scope."
+commands.allow = ["presets_reset_builtin"]
+
+[[permission]]
+identifier = "deny-presets-reset-builtin"
+description = "Denies the presets_reset_builtin command without any pre-configured scope."
+commands.deny = ["presets_reset_builtin"]

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "locale": "system",
+  "theme": "light",
+  "accent": "#7c6cff",
+  "appId": "1234567890123456789",
+  "closeToTray": true,
+  "showAvatar": false,
+  "onboardingDone": true,
+  "rotation": {
+    "enabled": true,
+    "presets": [
+      "p_bdd732262feb6e95",
+      "p_28efe333b266f103"
+    ],
+    "intervalSecs": 300,
+    "order": "sequential"
+  },
+  "schedules": [],
+  "processRules": [],
+  "processPollSecs": 5,
+  "shortcuts": {
+    "toggle": null,
+    "next": null
+  }
+}

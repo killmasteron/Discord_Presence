@@ -8,4 +8,11 @@ ignore = [
   # opcional de serde_with (vía tauri-utils) y no se compila para Windows:
   # `cargo tree -i chrono --target all` no devuelve nada. Revisar al actualizar Tauri.
   "RUSTSEC-2026-0543",
+  # zbus_names, zvariant y zvariant_derive «unmaintained» (no son vulnerabilidades).
+  # Llegan por zbus, que tauri-plugin-single-instance solo usa en Linux (D-Bus):
+  # `cargo tree -i zvariant --target x86_64-pc-windows-msvc` no devuelve nada.
+  # Revisar al actualizar el plugin.
+  "RUSTSEC-2026-0370",
+  "RUSTSEC-2026-0371",
+  "RUSTSEC-2026-0372",
 ]

@@ -7,3 +7,7 @@ src-tauri/icons/
 tools/discord-probe/results/
 docs/
 *.md
+src/lib/bindings/
+# Generados por Rust (serde_json), se comparan byte a byte.
+crates/presenceforge-core/tests/fixtures/
+crates/presenceforge-core/tests/snapshots/

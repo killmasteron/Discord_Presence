@@ -1,0 +1,74 @@
+import type { ActivityTemplate } from './bindings/ActivityTemplate';
+import type { Preset } from './bindings/Preset';
+import type { PresetView } from './bindings/PresetView';
+
+const off = <T>(value: T) => ({ enabled: false, value });
+const on = <T>(value: T) => ({ enabled: true, value });
+
+/** Plantilla vacía (equivale a `ActivityTemplate::default()` del núcleo). */
+export function emptyTemplate(): ActivityTemplate {
+  return {
+    kind: 'playing',
+    name: on(''),
+    statusDisplay: off('name'),
+    details: on(''),
+    detailsUrl: off(''),
+    state: on(''),
+    stateUrl: off(''),
+    largeImage: off({ image: '', text: off(''), url: off('') }),
+    smallImage: off({ image: '', text: off(''), url: off('') }),
+    time: { kind: 'sinceActivation' },
+    party: off({ current: 1, max: 4 }),
+    buttons: [],
+  };
+}
+
+/** Preset nuevo; el núcleo le asigna el identificador definitivo. */
+export function newPreset(title: string): Preset {
+  return {
+    id: 'p_new',
+    title,
+    tags: [],
+    favorite: false,
+    appId: null,
+    builtin: null,
+    activity: emptyTemplate(),
+  };
+}
+
+/** Quita los campos de vista (`builtinStatus`) para devolver un `Preset` al núcleo. */
+export function toPreset(view: PresetView): Preset {
+  // Mismo orden de campos que el núcleo: el editor compara presets como JSON.
+  return {
+    id: view.id,
+    title: view.title,
+    tags: view.tags,
+    favorite: view.favorite,
+    appId: view.appId,
+    builtin: view.builtin,
+    activity: view.activity,
+  };
+}
+
+/** Resumen de una línea para las tarjetas («Nombre · detalles»). */
+export function summary(preset: Preset): string {
+  const a = preset.activity;
+  return [a.name, a.details, a.state]
+    .filter((f) => f.enabled && f.value.trim() !== '')
+    .map((f) => f.value)
+    .join(' · ');
+}
+
+/** Normaliza texto para buscar sin tildes ni mayúsculas. */
+export function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+export function matches(preset: Preset, query: string): boolean {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  const haystack = normalize([preset.title, ...preset.tags, summary(preset)].join(' '));
+  return words.every((w) => haystack.includes(w));
+}

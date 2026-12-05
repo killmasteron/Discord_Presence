@@ -1,0 +1,5 @@
+---
+source: crates/presenceforge-core/tests/snapshots.rs
+expression: json
+---
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"Visual Studio Code","type":0,"details":"Programando en VS Code","state":"Editando código","timestamps":{"start":1796469777000}}},"nonce":"pf-1-1"}

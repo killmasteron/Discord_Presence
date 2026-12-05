@@ -1,0 +1,5 @@
+---
+source: crates/presenceforge-core/tests/snapshots.rs
+expression: json
+---
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"GTA VI","type":0,"details":"Explorando Leonida","state":"Vice City","timestamps":{"start":1796469777000}}},"nonce":"pf-1-1"}

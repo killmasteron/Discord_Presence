@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ejecuta localmente las mismas comprobaciones que la CI, en el mismo orden.
 // Uso: npm run verify            (todo)
-//      npm run verify -- --fast  (sin cargo-deny ni cargo-audit)
+//      npm run verify -- --fast  (sin cobertura, cargo-deny ni cargo-audit)
 import { spawnSync } from 'node:child_process';
 
 const fast = process.argv.includes('--fast');
@@ -19,9 +19,24 @@ const steps = [
   ...(fast
     ? []
     : [
+        [
+          'Rust · cobertura del núcleo (≥ 85 % de líneas)',
+          'cargo',
+          [
+            'llvm-cov',
+            'nextest',
+            '-p',
+            'presenceforge-core',
+            '--locked',
+            '--fail-under-lines',
+            '85',
+            '--summary-only',
+          ],
+        ],
         ['Rust · deny', 'cargo', ['deny', '--locked', 'check']],
         ['Rust · audit', 'cargo', ['audit', '--deny', 'warnings']],
       ]),
+  ['Bindings TS al día', process.execPath, ['tools/check-bindings.mjs']],
   ['Frontend · svelte-check', ...npm('run', 'check')],
   ['Frontend · lint', ...npm('run', 'lint')],
   ['Frontend · formato', ...npm('run', 'format:check')],

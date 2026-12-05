@@ -1,0 +1,5 @@
+---
+source: crates/presenceforge-core/tests/snapshots.rs
+expression: json
+---
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"Serie","type":3,"details":"Viendo una serie","state":"Episodio nuevo"}},"nonce":"pf-1-1"}

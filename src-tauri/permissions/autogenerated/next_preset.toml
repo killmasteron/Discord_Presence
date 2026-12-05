@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-next-preset"
+description = "Enables the next_preset command without any pre-configured scope."
+commands.allow = ["next_preset"]
+
+[[permission]]
+identifier = "deny-next-preset"
+description = "Denies the next_preset command without any pre-configured scope."
+commands.deny = ["next_preset"]

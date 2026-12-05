@@ -7,10 +7,37 @@
 
 /// Comandos expuestos a la UI. Mantener en sincronía con `generate_handler!` en `main.rs`.
 const COMMANDS: &[&str] = &[
+    "get_snapshot",
+    "app_info",
+    "preset_create",
+    "preset_update",
+    "preset_delete",
+    "preset_duplicate",
+    "preset_reorder",
+    "preset_set_favorite",
+    "preset_reset",
+    "presets_reset_builtin",
+    "history_undo",
+    "history_redo",
+    "presets_import",
+    "presets_export",
+    "render_preview",
+    "activate",
+    "deactivate",
+    "pause",
+    "resume",
+    "next_preset",
+    "set_mode",
+    "config_update",
+    "shortcut_check",
+    "autostart_set",
+    "open_external",
+    "open_data_dir",
     "ui_ready",
     "window_minimize",
     "window_toggle_maximize",
     "window_close",
+    "quit_app",
 ];
 
 fn main() {

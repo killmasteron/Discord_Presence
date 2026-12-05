@@ -166,6 +166,162 @@ La documentación oficial (25/11/2026) recomienda ahora `@wdio/tauri-service`, c
 
 Las features por defecto de `tauri` 2.13 incluyen `dynamic-acl` (permite añadir capabilities en tiempo de ejecución), `x11` y `dbus`. Se desactivan (`default-features = false`, `features = ["wry", "compression", "common-controls-v6"]`): no se añaden permisos en tiempo de ejecución, `removeUnusedCommands` puede podar con exactitud y el binario adelgaza. — **Aceptada**
 
+## D-032 · Dependencias del núcleo IPC
+
+`presenceforge-core` usa `tokio` (solo `io-util`, `macros`, `net`, `rt`, `sync`, `time`), `serde` + `serde_json` y `thiserror`. Las cuatro ya estaban en el árbol de Tauri, así que el binario no gana crates nuevos. En pruebas se usan `proptest` (sin las features por defecto, solo `std`) e `insta` (sin features). La cobertura se mide con `cargo-llvm-cov` y el componente `llvm-tools` del toolchain fijado. **Alternativa descartada:** un crate de Discord RPC existente (`discord-rich-presence`, `discord-presence`). No limitan la frecuencia en el núcleo, no validan con los límites verificados y algunos permiten otros comandos RPC. El cliente propio tiene unas 900 líneas y está probado de punta a punta. — **Aceptada**
+
+## D-033 · Cliente: actor que reconcilia lo deseado con lo confirmado
+
+Un único actor de `tokio` es dueño del pipe y compara la presencia **deseada**, que llega por un buzón *latest wins* (`Mutex` + `Notify`), con la **confirmada** por Discord, que es lo que acusó en la conexión actual. Detalles:
+- Hay como máximo un comando en vuelo.
+- Lo deseado que se repite no se envía (deduplicación).
+- Si el limitador hace esperar, al vencer se envía lo deseado en ese momento (*coalescing*).
+- Una actividad rechazada con `ERROR` (p. ej. 4000) no se reintenta hasta que cambie.
+- Si se rechaza una limpieza, se cierra la conexión.
+- `CLOSE 4000/4004` y el error 4007 del handshake son fatales para ese Application ID (D-012).
+- El limitador **no** se reinicia al reconectar.
+- Tras `READY` se reaplica lo deseado, respetando el limitador.
+- El estado se publica en un `watch` con `state`, `user` (solo en memoria, D-014), `rejection` y `confirmed`.
+
+**Prioridad.** Si alguna petición pendiente fue interactiva, el envío se trata como interactivo.
+
+**Fondo (refinamiento de D-008).** Los envíos de fondo esperan ≥ 15 s desde el último envío **de cualquier tipo**. Es más estricto que «desde el último de fondo».
+
+**Esperas máximas.**
+- `READY` y escritura: 5 s.
+- Respuesta a un comando: 10 s. Sin respuesta, la conexión se da por perdida y se reconecta.
+
+**Reconexión.** Backoff de 1 s a 30 s, con un *jitter* de hasta −20 % generado por `SplitMix64`, cuya semilla se puede inyectar en las pruebas.
+
+**Configuración.** `ClientConfig` y `LimiterConfig` solo pueden **endurecer** los valores de producción. Cualquier ajuste más laxo se ignora. — **Aceptada**
+
+## D-034 · Pipes: apertura directa e índices 0–9 sin sondeo previo
+
+Cada índice se abre directamente con `ClientOptions::open`.
+- `NotFound`: se pasa al siguiente índice.
+- `ERROR_PIPE_BUSY` (231): hasta 3 reintentos de 50 ms y después el siguiente índice.
+- Un pipe que se abre pero no completa el handshake en 5 s, o que responde con otra cosa: se prueba el siguiente.
+
+El cliente es genérico sobre el trait `Connector`, así que las pruebas usan pipes con otro prefijo o flujos en memoria y nunca abren `discord-ipc-N`. — **Aceptada**
+
+## D-035 · Apagado: limpiar con acuse sin saltarse el limitador
+
+`DiscordClient::shutdown(límite)` envía `SET_ACTIVITY` con `activity: null` y **espera el acuse** antes de cerrar. Si el limitador no da turno dentro del límite, cierra el pipe sin enviar nada: el limitador nunca se salta, ni siquiera al salir. Soltar el cliente sin `shutdown` aborta el actor y cierra el pipe. Que Discord retire la presencia al cerrarse el pipe (o al morir el `pid`) es la pregunta 5 de `RESEARCH.md`; la responde el usuario con `live-check --cierre-brusco`. — **Aceptada, pendiente de verificación**
+
+## D-036 · Validación de URLs, timestamps y `party`
+
+**URLs.**
+- Subconjunto estricto de RFC 3986: solo `http`/`https` y caracteres ASCII.
+- No se admiten credenciales (`usuario@`).
+- El host debe ser un nombre DNS válido, una IPv4 o una IPv6 entre corchetes (comprobada con `Ipv6Addr`).
+- Puerto 1–65535 y `%XX` bien formados.
+- Un valor de imagen se trata como URL si empieza por `esquema:` (salvo `mp:`, que es el prefijo de los assets de Discord). Si no, es una clave de asset.
+
+**Timestamps.** En ms, entre `10_000_000_000` (por debajo, 10 cifras se confundirían con segundos, V53) y `253_402_300_799_999` (31/12/9999).
+
+**`party.size`.** Se limita a `i32::MAX`.
+
+**Caracteres de control.** Se rechazan en todos los textos. — **Aceptada**
+
+## D-037 · Pruebas del cliente IPC
+
+**Servidor simulado** (`tests/support`).
+- Lee los frames con su **propio** lector, para no compartir errores con el decodificador probado.
+- Registra cada evento con su instante.
+- Responde según un guion: `READY`, `ERROR`, `CLOSE`, silencio, `PING` o bytes crudos.
+
+**Con reloj pausado** (`client_sim.rs`). Sobre flujos en memoria se prueba la lógica temporal con los valores reales: minutos de backoff que pasan al instante. Antes de cerrar la fase se hizo una prueba de mutación: con el limitador desactivado, fallan 6 pruebas.
+
+**En tiempo real** (`ipc_integration.rs`). El reloj pausado de `tokio` no es compatible con E/S real, así que las pruebas con pipes con nombre **reales** (prefijo único por prueba) van en tiempo real y con los límites de producción. El ciclo completo tarda unos 25 s.
+
+**Snapshots.** Los de `insta` fijan el JSON exacto de los presets por defecto. Esos presets se definen de forma provisional en `tests/snapshots.rs` y pasarán a ser los predeterminados del store en la Fase 4.
+
+**Cobertura.** `cargo llvm-cov` exige ≥ 85 % de líneas del núcleo en `verify` completo y en la CI. — **Aceptada**
+
+## D-038 · `live-check`: comprobación manual contra el Discord real
+
+`cargo run -p presenceforge-core --example live-check -- --client-id <ID>` usa el cliente de producción con un espaciado **más estricto: 15 s entre envíos**. Recorre en unos 2 minutos:
+1. Mostrar.
+2. Actualizar.
+3. Limpiar.
+4. Mostrar.
+5. Cerrar y reabrir Discord (reaplicación).
+6. Salida ordenada.
+
+Pide confirmación visual en cada paso y no muestra ningún dato de la cuenta. Hace 6 envíos y 2 handshakes en total. `--cierre-brusco` sustituye el paso 6 por cerrar el pipe sin limpiar, para responder a la pregunta 5 de RESEARCH. — **Aceptada**
+
+
+## D-039 · Store: documentos JSON versionados con recuperación en cadena
+
+`config.json`, `presets.json` y `state.json` llevan `"schema"`. Al leer: JSON → migraciones puras `N → N+1` sobre `serde_json::Value` (`store::Document::migrations`) → deserialización estricta. Si falla, el archivo **se aparta sin borrarlo** (`*.corrupt-<ms>`; si es de una versión más nueva, `*.newer-<ms>`, para no pisarlo al guardar) y se prueba `*.bak` → la copia diaria más reciente → valores por defecto, con un aviso legible. Escritura: `*.tmp` → `sync_all` → copia del actual a `*.bak` → `rename`, con inyección de fallos en cada paso en los tests. Copias diarias en `backups/<archivo>-AAAAMMDD.json` (fecha UTC), se guardan las 10 más recientes; si fallan, el guardado sigue. Lectura limitada a 8 MiB. Fixtures reales del esquema 1 en `tests/fixtures/v1`: no se editan nunca; un cambio de formato exige migración y fixtures nuevas.
+
+## D-040 · Presets: plantilla con interruptores e identidad de los predeterminados
+
+Un preset guarda una **plantilla** (`ActivityTemplate`: cada campo con `enabled` + valor, que se conserva al desactivarlo) más título, etiquetas, favorito y Application ID opcional. Los límites de Discord se aplican al texto ya renderizado; aquí solo hay límites estructurales generosos (256 UTF-16 por texto, 512 por URL). Ids `p_` + 16 hex aleatorios (únicos en la biblioteca). Los predeterminados llevan `BuiltinRef{key, rev, base}`: `base` es la huella FNV-1a del contenido original, de modo que «Modificado» se calcula comparando la huella actual con `base`, sin guardar copias. Al subir `rev` en una versión nueva de la app, los no modificados se actualizan solos; los modificados quedan como «actualización disponible». Un predeterminado borrado no reaparece solo (`builtinsSeen`), solo con «Restablecer todos». `update` nunca acepta un `BuiltinRef` del exterior (no se puede «fabricar» un predeterminado). Límites: 1 000 presets en la biblioteca.
+
+## D-041 · `.pfpreset` y deshacer
+
+`.pfpreset` = `{format: "presenceforge.presets", schema: 1, exportedAt, presets: [{title, tags, appId?, activity}]}`. Importar valida todo antes de tocar nada (≤ 1 MiB, ≤ 500 presets, `deny_unknown_fields`, límites de cada campo), regenera los ids, nunca importa favoritos ni la marca de predeterminado y es todo o nada. El Application ID es público, pero exportarlo es opcional. Deshacer/rehacer: instantáneas `Arc` del documento anterior a cada cambio, 50 pasos, ediciones del mismo campo en < 1 s se funden en un paso.
+
+## D-042 · `ts-rs` como feature opcional del núcleo
+
+Los tipos que cruzan a la UI derivan `ts_rs::TS` solo con la feature `ts` (la usa la generación de `src/lib/bindings`; el exe no la compila). `PresetId` implementa `serde` a mano (en lugar de `try_from`/`into`) para que `ts-rs` lo vea como `string` sin avisos.
+
+
+## D-043 · `unsafe` solo en `src-tauri/src/platform.rs`
+
+El lint del workspace prohíbe `unsafe`; se permite únicamente en `platform.rs`, que envuelve APIs documentadas de Windows con búferes propios: zona horaria (`SystemTimeToTzSpecificLocalTimeEx`), idioma (`GetUserDefaultUILanguage`), procesos (Toolhelp32: solo nombres de ejecutable; jamás se abre un proceso ni se lee su memoria), registro (`HKCU\…\Run` para el inicio con Windows; `HKLM` y `StartupApproved` solo se leen), `ShellExecuteW` para abrir URLs `https://` ya validadas y `MessageBoxW` para avisar de que falta WebView2. Cada bloque lleva su comentario `SAFETY`.
+
+## D-044 · Motor: estado bajo `Mutex` + un bucle de temporizadores
+
+En lugar de un actor con un `enum` de mensajes y `oneshot` por orden, el motor guarda su estado (`Core`) en un `Mutex` y expone métodos síncronos (`EngineHandle`): cada orden muta, llama a `Core::apply` (resolver → renderizar → validar → deseado) y, **fuera del bloqueo**, entrega lo deseado al cliente de Discord y emite los eventos. Un único bucle asíncrono despierta en el siguiente instante relevante (rotación, frontera de minuto si hay horarios, refresco de plantilla, sondeo de procesos, guardado pendiente; nunca más de 60 s) o al cambiar el estado del cliente. El guardado agrupa los cambios durante 400 ms y, si falla, reintenta a los 5 s con un aviso. Todo lo externo se inyecta (reloj, zona horaria, destino de la presencia, eventos, lista de procesos), así que el motor se prueba entero con el tiempo de tokio pausado.
+
+Reglas de la automatización: en Automático, proceso > horario > rotación; si nada aplica, no hay presencia (no se recurre al preset manual). Las reglas por proceso necesitan 2 lecturas iguales para cambiar. Un horario con inicio = fin cubre el día entero; si fin < inicio, la parte de después de medianoche pertenece al día anterior. La rotación aleatoria nunca repite el preset anterior. Activar otra vez el preset ya activo reinicia su tiempo. `{counter}` cuenta activaciones (se guarda en `state.json`); `{random}` es estable durante una activación.
+
+## D-045 · Argumentos `--data-dir` y `--pipe-prefix`
+
+Además de `--tray`, el exe acepta `--data-dir <carpeta>` (fuerza esa carpeta en modo portable) y `--pipe-prefix <prefijo>` (prefijo completo del pipe: conecta a `<prefijo>N`, p. ej. `\\.\pipe\pf-e2e-123-0`, en lugar de `\\?\pipe\discord-ipc-N`). Existen para las pruebas E2E y los benchmarks, que así nunca tocan el Discord real ni los datos del usuario. Un prefijo distinto solo puede apuntar a otro pipe: no amplía lo que la app hace.
+
+## D-046 · Diálogos de archivo con `rfd` desde Rust; arrastrar y soltar en Rust
+
+Importar/exportar abre el diálogo nativo desde Rust (`rfd`, sin `tauri-plugin-dialog` ni permisos de `fs` para la UI) y escribe con la escritura atómica del store. Soltar archivos `.pfpreset` sobre la ventana se gestiona en Rust (`DragDropEvent`), que solo lee archivos de ≤ 1 MiB con esa extensión. Consecuencia: el arrastrar y soltar HTML5 dentro de la WebView no está disponible; reordenar la biblioteca se hace con el puntero/teclado (fase 6).
+
+## D-047 · Backend simulado de la UI (`src/lib/api/mock.ts`)
+
+La UI habla con el núcleo a través de una interfaz `Backend` (`invoke` + `listen`, con los eventos tipados). Dentro de Tauri es `@tauri-apps/api`; fuera (Vite en el navegador y los tests) es un núcleo simulado en memoria con los mismos comandos, deshacer y eventos. Su vista previa es **deliberadamente simplificada**: la validación de verdad solo existe en Rust y la UI siempre la pide (`render_preview`); el simulado reproduce lo justo para que la UI muestre errores, avisos y variables desconocidas.
+
+## D-048 · Tests de UI en Edge real (Vitest Browser Mode) en lugar de jsdom
+
+Dos proyectos de Vitest: `unit` (Node: i18n, textos de estado, utilidades, núcleo simulado, contraste) y `browser` (Vitest Browser Mode con Playwright sobre el **Edge del sistema**, el mismo Chromium que WebView2). La app entera se monta con `vitest-browser-svelte` sobre el núcleo simulado y se audita con `axe-core` (WCAG 2.1 A/AA) en todas las vistas, temas claro y oscuro, y diálogos. Se descartaron jsdom y Testing Library: jsdom no calcula estilos, así que axe no puede medir contraste, y un navegador real prueba foco, teclado y CSS de verdad. No se descarga ningún navegador (`channel: 'msedge'`). Además, unos tests leen el código de Rust para que la UI no se desincronice: límites del limitador (pantalla de Seguridad), códigos de incidencia (traducciones) y comandos (allowlist).
+
+## D-049 · Contraste del acento y del rojo destructivo
+
+El acento lo elige el usuario, así que el relleno de botones y chips (`--accent-fill`) se calcula: se oscurece el acento hasta un 30 % para que el texto blanco llegue a 4,5:1; si no basta (acentos claros), el texto pasa a casi negro. Un test lo comprueba con la paleta incluida y casos extremos. El rojo de las acciones destructivas es fijo (`#c42b1c`, el del botón cerrar de Windows), con contraste AA en ambos temas.
+
+## D-050 · Editor: borrador local y autoguardado agrupado
+
+El editor trabaja sobre una copia del preset. Cada cambio programa un guardado a los 150 ms con `editKey` = el campo editado, de modo que una ráfaga sobre el mismo campo es un único paso de deshacer (D-041); cambiar de campo guarda el anterior en el acto. Si el preset cambia fuera (deshacer, bandeja, importación) y no hay cambios pendientes, el borrador se recarga. La vista previa se pide al núcleo con 140 ms de retardo y se refresca cada 30 s por `{time}`/`{date}`. `Ctrl+Z` dentro de un campo de texto es el deshacer nativo del campo; fuera, el de la biblioteca (antes guarda lo pendiente). Sin título se guarda el resto con el título anterior; si guardar falla, el editor lo dice y ofrece «Reintentar». El plazo es corto porque cerrar la ventana (X, Alt+F4) la destruye sin esperar a la UI; la X y «Salir» de la paleta guardan antes de cerrar.
+
+## D-051 · Borrar sin preguntar, con «Deshacer»
+
+Borrar un preset no abre un diálogo: se borra y aparece un aviso con «Deshacer» (el núcleo guarda 50 pasos). Solo «Restablecer» un predeterminado pide confirmación con un diálogo propio, porque descarta cambios del usuario. Mientras hay un diálogo abierto, el resto de la ventana queda `inert`.
+
+## D-052 · Sin estilos en línea; imágenes de la vista previa sin descargar
+
+La CSP (`style-src 'self'`) no admite atributos `style` en el marcado: las animaciones van en clases y los valores dinámicos por CSSOM (`style.setProperty`). La vista previa **no descarga** las imágenes de los presets (claves de asset o URLs): muestra un hueco con la clave o el dominio, para que la app siga sin hacer peticiones de red; la única excepción es el avatar opcional de D-014.
+
+## D-053 · E2E con Playwright por CDP, no WebdriverIO + `tauri-driver`
+
+La E2E maneja el exe release real a través del puerto de depuración de WebView2 (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=N`) con el Playwright que ya usan los tests de navegador (D-048). WebdriverIO + `tauri-driver` añadiría tres dependencias y necesitaría un `msedgedriver` de la misma versión exacta que la WebView2 instalada, que cambia sola con Windows Update. El puerto solo existe en la E2E (la variable la pone el script); la app no lo abre nunca por sí misma. El Discord simulado es un servidor de named pipe en Node con el mismo protocolo que el de las pruebas de Rust.
+
+## D-054 · La «RAM» de los presupuestos es la del Administrador de tareas
+
+WebView2 son 6 procesos; su memoria comprometida (~265 MB) la infla el proceso GPU, que reserva ~160 MB que no ocupa en RAM. El presupuesto se mide como lo ve el usuario: working set privado de todos los procesos de la ventana (~95 MB). `tools/bench` anota las dos cifras.
+
+## D-055 · `--pipe-prefix` y `--data-dir` siguen en la release, pero solo con destinos locales
+
+La E2E, el benchmark y las capturas prueban la release real, así que los argumentos no pueden quedar detrás de `debug_assertions`. Para que un acceso directo manipulado no lleve la app a un pipe o una carpeta de otro equipo, el shell exige un pipe local (`\\.\pipe\…` o `\\?\pipe\…`, sin más barras) y una carpeta absoluta que no sea UNC. Si no se cumple, la app **no arranca** (nunca cae al Discord real con otro destino).
+
 ## Justificación de dependencias
 
 Regla: cada crate o paquete npm necesita una línea aquí con su motivo y la alternativa sin dependencia considerada.
@@ -178,8 +334,20 @@ Regla: cada crate o paquete npm necesita una línea aquí con su motivo y la alt
 | `tauri-build` 2.8 | shell (build) | Recursos de Windows, ACL de comandos (`AppManifest`) | — |
 | `serde` 1 | shell | Serializar los errores de comandos hacia la UI | Ya es dependencia de Tauri: coste cero |
 | `tokio` 1 (`time`) | shell | Temporizador de respaldo para mostrar la ventana | Ya es dependencia de Tauri; solo se activa `time` |
-
-El núcleo (`presenceforge-core`) no tiene dependencias todavía: se añaden en la fase 3 con su línea aquí.
+| `tokio` 1 (`io-util`, `macros`, `net`, `rt`, `sync`, `time`) | núcleo | Pipes con nombre asíncronos, actor del cliente, temporizadores del limitador | Ya está en el árbol de Tauri; hilos y E/S bloqueante a mano complicarían cancelar esperas (D-032) |
+| `serde` 1, `serde_json` 1 | núcleo | JSON exacto de `SET_ACTIVITY` y lectura tolerante de respuestas | Ya están en el árbol de Tauri |
+| `thiserror` 2 | núcleo | Errores tipados con mensajes en español | Ya está en el árbol de Tauri; a mano son decenas de `impl Display` |
+| `proptest` 1.7 (`std`) | núcleo (dev) | Pruebas de propiedades: framing, validación, limitador, backoff | Bucles con un generador propio: menos casos y sin reducción del fallo |
+| `insta` 1.43 | núcleo (dev) | Snapshots del JSON enviado por preset | Cadenas esperadas a mano en el test: más difíciles de revisar |
+| `ts-rs` 12 (opcional, feature `ts`) | núcleo | Tipos TypeScript generados desde Rust (D-006, D-042) | Tipos escritos a mano: se desincronizan |
+| `tauri` feature `tray-icon` | shell | Icono y menú de la bandeja | — |
+| `tauri-plugin-single-instance` 2 | shell | La segunda instancia enfoca o recrea la ventana de la primera | Mutex con nombre propio + canal: reinventar el plugin oficial |
+| `tauri-plugin-global-shortcut` 2 | shell | Atajos globales registrados desde Rust | `RegisterHotKey` a mano con su propia ventana de mensajes |
+| `rfd` 0.18 (sin features) | shell | Diálogos nativos de abrir/guardar `.pfpreset` (D-046) | `tauri-plugin-dialog` (usa `rfd` y añade permisos para la UI) |
+| `tracing` 0.1, `tracing-subscriber` 0.3, `tracing-appender` 0.2 | shell | Logs con rotación diaria (7 archivos) en `data/logs` | `eprintln!` a un archivo: sin rotación ni niveles |
+| `windows` 0.62 | shell | APIs de Windows de D-043 (ya está en el árbol de Tauri) | `windows-sys` (más `unsafe` a mano) |
+| `serde_json` 1 | shell | Serializar eventos | Ya está en el árbol |
+| `tempfile` 3 | núcleo (dev) | Carpetas temporales para probar el store | Carpetas a mano en `%TEMP%`: limpieza frágil |
 
 **npm**
 
@@ -195,5 +363,9 @@ El núcleo (`presenceforge-core`) no tiene dependencias todavía: se añaden en 
 | `prettier`, `prettier-plugin-svelte` | calidad | Formato |
 | `svelte-check` | calidad | Tipos en componentes |
 | `vitest` | tests | Tests del frontend (D-005) |
+| `@fontsource-variable/inter` | runtime (build) | Inter variable autoalojada (D-018); Vite copia solo el subconjunto latino |
+| `@vitest/browser-playwright`, `playwright` | tests | Vitest Browser Mode sobre el Edge del sistema (D-048); no descarga navegadores |
+| `vitest-browser-svelte` | tests | Montar componentes Svelte 5 en el navegador de los tests |
+| `axe-core` | tests | Auditoría de accesibilidad WCAG 2.1 AA (D-048) |
 
-Herramientas de Rust (no son dependencias del producto): `cargo-nextest`, `cargo-deny`, `cargo-audit`.
+Herramientas de Rust (no son dependencias del producto): `cargo-nextest`, `cargo-deny`, `cargo-audit`, `cargo-llvm-cov` (con el componente `llvm-tools`).

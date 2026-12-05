@@ -21,6 +21,7 @@ fn repo_root() -> PathBuf {
 /// Carpetas de código del producto que se inspeccionan.
 const SCANNED_DIRS: &[&str] = &[
     "crates/presenceforge-core/src",
+    "crates/presenceforge-core/examples",
     "src-tauri/src",
     "src-tauri/capabilities",
     "src",
@@ -30,10 +31,24 @@ const SCANNED_DIRS: &[&str] = &[
 const SCANNED_FILES: &[&str] = &[
     "src-tauri/tauri.conf.json",
     "src-tauri/build.rs",
+    "src-tauri/Cargo.toml",
+    "crates/presenceforge-core/Cargo.toml",
+    "Cargo.toml",
     "index.html",
 ];
 
-const SCANNED_EXTENSIONS: &[&str] = &["rs", "ts", "js", "mjs", "svelte", "json", "html", "css"];
+const SCANNED_EXTENSIONS: &[&str] = &[
+    "rs", "ts", "tsx", "mts", "cts", "js", "mjs", "cjs", "svelte", "json", "html", "css", "toml",
+];
+
+/// `token` está prohibido (§3.3) salvo en estos archivos, con su motivo:
+/// - los textos de la UI que **explican** que la app no usa el token;
+/// - los «design tokens» del sistema de diseño (variables CSS).
+const TOKEN_ALLOWED: &[&str] = &[
+    "src/lib/i18n/es.ts",
+    "src/lib/i18n/en.ts",
+    "src/lib/design/",
+];
 
 /// Fragmentos prohibidos (comparación sin distinguir mayúsculas) y el motivo.
 const FORBIDDEN_INSENSITIVE: &[(&str, &str)] = &[
@@ -69,12 +84,31 @@ const FORBIDDEN_INSENSITIVE: &[(&str, &str)] = &[
     ("setwindowshookex", "inyección o captura global"),
     ("openprocess", "acceso a otros procesos"),
     ("xmlhttprequest", "petición de red desde la UI"),
-    ("new websocket", "conexión de red desde la UI"),
-    ("fetch(", "petición de red desde la UI"),
+    ("websocket", "conexión de red"),
     ("navigator.sendbeacon", "telemetría"),
+    ("eventsource", "conexión de red desde la UI"),
+    ("tcpstream", "conexión de red desde Rust"),
+    ("tcplistener", "servidor de red"),
+    ("udpsocket", "conexión de red desde Rust"),
+    // `std::net` en sí no se prohíbe: el validador usa `Ipv6Addr` para analizar URLs.
+    ("socketaddr", "dirección de red desde Rust"),
+    ("to_socket_addrs", "resolución DNS"),
+    ("winhttp", "red desde Rust (WinHTTP)"),
+    ("wininet", "red desde Rust (WinINet)"),
+    ("urldownloadtofile", "descarga desde Rust"),
+    ("win32_networking", "APIs de red de Windows"),
 ];
 
-/// Comandos RPC de Discord distintos de `SET_ACTIVITY` (comparación exacta).
+/// Se buscan en la línea **sin espacios**: `fetch (` o `globalThis['fetch']` también.
+const FORBIDDEN_COMPACT: &[(&str, &str)] = &[
+    ("fetch(", "petición de red desde la UI"),
+    ("['fetch']", "petición de red desde la UI"),
+    ("[\"fetch\"]", "petición de red desde la UI"),
+    ("importscripts(", "carga de código remoto"),
+];
+
+/// Comandos RPC de Discord distintos de `SET_ACTIVITY` (comparación exacta). La
+/// comprobación estructural (`RPC_SHAPED_ALLOWED`) cubre además cualquier otro.
 const FORBIDDEN_RPC_COMMANDS: &[&str] = &[
     "AUTHORIZE",
     "AUTHENTICATE",
@@ -82,23 +116,71 @@ const FORBIDDEN_RPC_COMMANDS: &[&str] = &[
     "GET_GUILD",
     "GET_CHANNELS",
     "GET_CHANNEL",
+    "CREATE_CHANNEL_INVITE",
+    "GET_RELATIONSHIPS",
+    "GET_USER",
+    "GET_IMAGE",
     "SUBSCRIBE",
     "UNSUBSCRIBE",
     "SET_USER_VOICE_SETTINGS",
+    "SET_USER_VOICE_SETTINGS_2",
     "SELECT_VOICE_CHANNEL",
     "GET_SELECTED_VOICE_CHANNEL",
     "SELECT_TEXT_CHANNEL",
     "GET_VOICE_SETTINGS",
     "SET_VOICE_SETTINGS",
+    "SET_VOICE_SETTINGS_2",
     "SEND_ACTIVITY_JOIN_INVITE",
     "CLOSE_ACTIVITY_REQUEST",
+    "CLOSE_ACTIVITY_JOIN_REQUEST",
+    "ACTIVITY_INVITE_USER",
+    "ACCEPT_ACTIVITY_INVITE",
     "SET_CERTIFIED_DEVICES",
     "CAPTURE_SHORTCUT",
+    "START_PURCHASE",
+    "GET_SKUS",
+    "GET_ENTITLEMENTS",
+    "GET_ENTITLEMENT_TICKET",
+    "GET_APPLICATION_TICKET",
+    "VALIDATE_APPLICATION",
+    "SET_OVERLAY_LOCKED",
+    "OPEN_OVERLAY_ACTIVITY_INVITE",
+    "OPEN_OVERLAY_GUILD_INVITE",
+    "OPEN_OVERLAY_VOICE_SETTINGS",
+    "SET_USER_ACHIEVEMENT",
+    "GET_USER_ACHIEVEMENTS",
+    "GET_NETWORKING_CONFIG",
+    "NETWORKING_CREATE_TOKEN",
+    "SEND_ANALYTICS_EVENT",
+    "USER_SETTINGS_GET_LOCALE",
+    "GET_PROVIDER_ACCESS_TOKEN",
+    "INVITE_BROWSER",
+    "DEEP_LINK",
+    "BROWSER_HANDOFF",
+];
+
+/// Literales con forma de comando RPC (`"PALABRA_PALABRA"`) admitidos en el código Rust
+/// del producto: el único comando, un evento que se **recibe** (datos de prueba del
+/// protocolo) y variables de entorno.
+const RPC_SHAPED_ALLOWED: &[&str] = &[
+    "SET_ACTIVITY",
+    "ACTIVITY_JOIN",
+    "PRESENCEFORGE_LOG",
+    "CARGO_PKG_VERSION",
 ];
 
 /// Crates de red que no deben entrar en el árbol de dependencias.
 const FORBIDDEN_CRATES: &[&str] = &[
     "reqwest",
+    "rustls",
+    "native-tls",
+    "h2",
+    "tauri-plugin-http",
+    "tauri-plugin-updater",
+    "tauri-plugin-websocket",
+    "tauri-plugin-upload",
+    "tauri-plugin-opener",
+    "tauri-plugin-shell",
     "ureq",
     "isahc",
     "attohttpc",
@@ -129,6 +211,10 @@ const FORBIDDEN_NPM: &[&str] = &[
     "@tauri-apps/plugin-http",
     "@tauri-apps/plugin-shell",
     "@tauri-apps/plugin-fs",
+    "@tauri-apps/plugin-opener",
+    "@tauri-apps/plugin-updater",
+    "@tauri-apps/plugin-websocket",
+    "@tauri-apps/plugin-upload",
 ];
 
 fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -164,6 +250,22 @@ fn scanned_files() -> Vec<PathBuf> {
     files
 }
 
+/// Literales `"ABC_DEF…"` de una línea.
+fn rpc_shaped_literals(line: &str) -> Vec<&str> {
+    line.split('"')
+        .skip(1)
+        .step_by(2)
+        .filter(|lit| {
+            lit.contains('_')
+                && !lit.starts_with('_')
+                && !lit.ends_with('_')
+                && lit
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+        })
+        .collect()
+}
+
 fn is_word_boundary(c: Option<char>) -> bool {
     c.is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_'))
 }
@@ -185,14 +287,46 @@ fn source_tree_has_no_forbidden_apis() {
         "no se encontró código Rust que inspeccionar: ¿cambió la estructura del repositorio?"
     );
 
+    let root = repo_root();
     let mut violations = Vec::new();
     for file in &files {
         let text = fs::read_to_string(file).expect("archivo de código legible");
+        let relative = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let token_allowed = TOKEN_ALLOWED.iter().any(|p| relative.starts_with(p));
+        let is_rust = file.extension().is_some_and(|e| e == "rs");
         for (n, line) in text.lines().enumerate() {
             let lower = line.to_lowercase();
             for (needle, why) in FORBIDDEN_INSENSITIVE {
                 if lower.contains(needle) {
                     violations.push(format!("{}:{} · «{needle}» ({why})", file.display(), n + 1));
+                }
+            }
+            let compact: String = lower.chars().filter(|c| !c.is_whitespace()).collect();
+            for (needle, why) in FORBIDDEN_COMPACT {
+                if compact.contains(needle) {
+                    violations.push(format!("{}:{} · «{needle}» ({why})", file.display(), n + 1));
+                }
+            }
+            if !token_allowed && lower.contains("token") {
+                violations.push(format!(
+                    "{}:{} · «token» (la app nunca usa tokens de Discord)",
+                    file.display(),
+                    n + 1
+                ));
+            }
+            if is_rust {
+                for lit in rpc_shaped_literals(line) {
+                    if !RPC_SHAPED_ALLOWED.contains(&lit) {
+                        violations.push(format!(
+                            "{}:{} · literal «{lit}» con forma de comando RPC (solo SET_ACTIVITY)",
+                            file.display(),
+                            n + 1
+                        ));
+                    }
                 }
             }
             for cmd in FORBIDDEN_RPC_COMMANDS {
@@ -285,6 +419,15 @@ fn npm_manifest_has_no_network_or_telemetry_packages() {
         found.is_empty(),
         "paquetes prohibidos en package.json: {found:?}"
     );
+}
+
+#[test]
+fn rpc_shaped_literals_are_found() {
+    assert_eq!(
+        rpc_shaped_literals(r#"{"cmd":"GET_USER","x":"a_b","y":"SET_ACTIVITY"}"#),
+        ["GET_USER", "SET_ACTIVITY"]
+    );
+    assert_eq!(rpc_shaped_literals(r#""READY" "_X""#), Vec::<String>::new());
 }
 
 #[test]

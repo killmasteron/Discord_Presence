@@ -1,0 +1,5 @@
+---
+source: crates/presenceforge-core/tests/snapshots.rs
+expression: "String::from_utf8(payload).unwrap()"
+---
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":null},"nonce":"pf-1-2"}

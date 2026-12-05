@@ -1,0 +1,824 @@
+{
+  "schema": 1,
+  "presets": [
+    {
+      "id": "p_bdd732262feb6e95",
+      "title": "Claude Code",
+      "tags": [
+        "programación",
+        "IA"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "claude-code",
+        "rev": 1,
+        "base": "ef338c9a59fc765f"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "Claude Code"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Programando con IA"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Construyendo algo grande"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": [
+          {
+            "enabled": false,
+            "label": "Ver Claude Code",
+            "url": "https://claude.com/claude-code"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p_28efe333b266f103",
+      "title": "GTA VI",
+      "tags": [
+        "juegos"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "gta-vi",
+        "rev": 1,
+        "base": "4cf3ab225494f660"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "GTA VI"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Explorando Leonida"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Vice City"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_47526757130f9f52",
+      "title": "X (Twitter)",
+      "tags": [
+        "redes"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "x",
+        "rev": 1,
+        "base": "4020d8c76447cd38"
+      },
+      "activity": {
+        "kind": "watching",
+        "name": {
+          "enabled": true,
+          "value": "X"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Scrolleando el timeline"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "En X"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "none"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_581ce1ff0e4ae394",
+      "title": "Programando en VS Code",
+      "tags": [
+        "programación"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "vs-code",
+        "rev": 1,
+        "base": "01fa72647f5c4d4b"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "Visual Studio Code"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Programando en VS Code"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Editando código"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_09bc585a244823f2",
+      "title": "Escuchando música",
+      "tags": [
+        "música"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "musica",
+        "rev": 1,
+        "base": "6fb0c8d6762b94e6"
+      },
+      "activity": {
+        "kind": "listening",
+        "name": {
+          "enabled": true,
+          "value": "Música"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Escuchando música"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Mi lista de reproducción"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_de4431fa3c80db06",
+      "title": "Estudiando",
+      "tags": [
+        "estudio"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "estudiando",
+        "rev": 1,
+        "base": "b7a81cd4ad3cc5d5"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "Estudiando"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Estudiando"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Concentración total"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_37e9671c45376d5d",
+      "title": "En una reunión",
+      "tags": [
+        "trabajo"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "reunion",
+        "rev": 1,
+        "base": "da9f2ff9c178f627"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "Reunión"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "En una reunión"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "No molestar"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_ccf635ee9e9e2fa4",
+      "title": "AFK / Vuelvo enseguida",
+      "tags": [
+        "estado"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "afk",
+        "rev": 1,
+        "base": "796e3a119b552226"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "AFK"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "AFK"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Vuelvo enseguida"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "none"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_5705b8770b3d7dd5",
+      "title": "Streameando",
+      "tags": [
+        "directo"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "streameando",
+        "rev": 1,
+        "base": "807d11537813fcd8"
+      },
+      "activity": {
+        "kind": "playing",
+        "name": {
+          "enabled": true,
+          "value": "En directo"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Streameando"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Pásate a saludar"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "sinceActivation"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    },
+    {
+      "id": "p_9e54d738297f77ae",
+      "title": "Viendo una serie",
+      "tags": [
+        "ocio"
+      ],
+      "favorite": false,
+      "appId": null,
+      "builtin": {
+        "key": "serie",
+        "rev": 1,
+        "base": "c659e6ce362b83cb"
+      },
+      "activity": {
+        "kind": "watching",
+        "name": {
+          "enabled": true,
+          "value": "Serie"
+        },
+        "statusDisplay": {
+          "enabled": false,
+          "value": "name"
+        },
+        "details": {
+          "enabled": true,
+          "value": "Viendo una serie"
+        },
+        "detailsUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "state": {
+          "enabled": true,
+          "value": "Episodio nuevo"
+        },
+        "stateUrl": {
+          "enabled": false,
+          "value": ""
+        },
+        "largeImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "smallImage": {
+          "enabled": false,
+          "value": {
+            "image": "",
+            "text": {
+              "enabled": false,
+              "value": ""
+            },
+            "url": {
+              "enabled": false,
+              "value": ""
+            }
+          }
+        },
+        "time": {
+          "kind": "none"
+        },
+        "party": {
+          "enabled": false,
+          "value": {
+            "current": 1,
+            "max": 4
+          }
+        },
+        "buttons": []
+      }
+    }
+  ],
+  "builtinsSeen": [
+    "claude-code",
+    "gta-vi",
+    "x",
+    "vs-code",
+    "musica",
+    "estudiando",
+    "reunion",
+    "afk",
+    "streameando",
+    "serie"
+  ]
+}

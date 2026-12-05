@@ -1,0 +1,3 @@
+[env]
+# Tipos TypeScript generados por ts-rs (feature `ts` del núcleo; ver D-042).
+TS_RS_EXPORT_DIR = { value = "src/lib/bindings", relative = true }

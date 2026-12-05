@@ -8,9 +8,36 @@ license.workspace = true
 publish.workspace = true
 authors.workspace = true
 
+[features]
+# Genera los tipos de TypeScript de la UI (`src/lib/bindings`) al ejecutar los tests (D-006).
+ts = ["dep:ts-rs"]
+
+# Cada dependencia está justificada en docs/DECISIONS.md (D-032, D-039).
 [dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+ts-rs = { version = "12.0.1", optional = true }
 
 [dev-dependencies]
+insta = { version = "1.43", default-features = false }
+tempfile = "3.27"
+proptest = { version = "1.7", default-features = false, features = ["std"] }
+tokio = { version = "1.54.1", features = [
+  "io-util",
+  "macros",
+  "net",
+  "rt",
+  "rt-multi-thread",
+  "sync",
+  "test-util",
+  "time",
+] }
+
+[[example]]
+name = "live-check"
+path = "examples/live_check.rs"
 
 [lints]
 workspace = true

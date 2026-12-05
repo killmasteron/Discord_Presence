@@ -9,7 +9,15 @@ import svelteConfig from './svelte.config.js';
 
 export default defineConfig(
   {
-    ignores: ['dist/', 'target/', 'node_modules/', 'src-tauri/gen/', 'src-tauri/target/', 'coverage/'],
+    ignores: [
+      'dist/',
+      'target/',
+      'node_modules/',
+      'src-tauri/gen/',
+      'src-tauri/target/',
+      'coverage/',
+      'src/lib/bindings/',
+    ],
   },
   js.configs.recommended,
   ...ts.configs.strictTypeChecked,

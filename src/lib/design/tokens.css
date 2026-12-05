@@ -1,0 +1,164 @@
+/*
+ * Tokens de diseño de PresenceForge (D-021).
+ *
+ * Los valores reales viven en variables CSS: tema claro en :root, oscuro en
+ * [data-theme='dark']. Tailwind los expone con `@theme inline` (app.css), así que
+ * cambiar de tema o de acento no requiere recompilar nada. El acento lo fija el usuario
+ * (`--accent`) y sus tonos se derivan con color-mix().
+ */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Marca */
+  --accent: #7c6cff;
+  --accent-strong: color-mix(in oklab, var(--accent) 82%, black);
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+  /* Acento como texto, icono o foco: 4,5:1 sobre todas las superficies (ui.svelte.ts lo
+     recalcula para acentos personalizados). */
+  --accent-ink: #6154c7;
+  --accent-ring: var(--accent-ink);
+  --accent-fill: #6a5ae6;
+  /* Rojo de acciones destructivas con texto blanco AA en ambos temas (el de Windows). */
+  --danger-fill: #c42b1c;
+  --on-accent: #ffffff;
+
+  /* Superficies (claro) */
+  --bg: #f4f5f8;
+  --surface-0: #f4f5f8;
+  --surface-1: #ffffff;
+  --surface-2: #eef0f4;
+  --surface-3: #e3e6ec;
+  --overlay: rgb(15 17 21 / 0.42);
+  --line: rgb(17 20 28 / 0.1);
+  --line-strong: rgb(17 20 28 / 0.18);
+
+  /* Texto (contraste AA sobre surface-0/1/2) */
+  --ink: #12141a;
+  --ink-muted: #4a5060;
+  --ink-faint: #5f6677;
+
+  /* Estados */
+  --success: #137a43;
+  --success-soft: rgb(19 122 67 / 0.12);
+  --warning: #8a5a00;
+  --warning-soft: rgb(176 120 0 / 0.14);
+  --danger: #c22a33;
+  --danger-soft: rgb(194 42 51 / 0.1);
+  --info: #1f5fbf;
+
+  /* Vista previa estilo Discord */
+  --discord-bg: #ffffff;
+  --discord-card: #f2f3f5;
+  --discord-ink: #060607;
+  --discord-muted: #4e5058;
+  --discord-button: #e3e5e8;
+
+  /* Espaciado (múltiplos de 4 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radios */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* Sombras */
+  --shadow-1: 0 1px 2px rgb(16 18 27 / 0.06), 0 1px 1px rgb(16 18 27 / 0.04);
+  --shadow-2: 0 4px 14px rgb(16 18 27 / 0.08), 0 1px 3px rgb(16 18 27 / 0.06);
+  --shadow-3: 0 18px 48px rgb(16 18 27 / 0.18), 0 4px 12px rgb(16 18 27 / 0.08);
+
+  /* Tipografía */
+  --font-sans: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 13.5px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0f1115;
+  --surface-0: #0f1115;
+  --surface-1: #161920;
+  --surface-2: #1d2029;
+  --surface-3: #262a35;
+  --overlay: rgb(0 0 0 / 0.55);
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.15);
+
+  --ink: #eef0f5;
+  --ink-muted: #b0b6c3;
+  --ink-faint: #949bab;
+
+  --accent-strong: color-mix(in oklab, var(--accent) 80%, white);
+  --accent-ink: #8e81ff;
+  --accent-soft: color-mix(in oklab, var(--accent) 22%, transparent);
+
+  --success: #4cc38a;
+  --success-soft: rgb(76 195 138 / 0.14);
+  --warning: #f0b43c;
+  --warning-soft: rgb(240 180 60 / 0.14);
+  --danger: #ff6b6b;
+  --danger-soft: rgb(255 107 107 / 0.14);
+  --info: #7aa7ff;
+
+  --discord-bg: #232428;
+  --discord-card: #111214;
+  --discord-ink: #f2f3f5;
+  --discord-muted: #b5bac1;
+  --discord-button: #4e5058;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 6px 18px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 24px 60px rgb(0 0 0 / 0.55);
+
+  color-scheme: dark;
+}
+
+/* Mica (Windows 11): la ventana es transparente y el sistema pinta el fondo. */
+html.mica {
+  --bg: transparent;
+}
+html.mica[data-theme='dark'] {
+  --surface-0: rgb(15 17 21 / 0.55);
+}
+html.mica:not([data-theme='dark']) {
+  --surface-0: rgb(244 245 248 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

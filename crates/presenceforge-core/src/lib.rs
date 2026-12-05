@@ -5,6 +5,16 @@
 //! actividades, el motor de automatización, las plantillas y el store. Se compila y
 //! se prueba sin Tauri (ver `docs/ARCHITECTURE.md` §3 y `docs/DECISIONS.md` D-002).
 
+pub mod builtin;
+pub mod config;
+pub mod discord;
+pub mod engine;
+pub mod library;
+pub mod preset;
+pub mod store;
+pub mod template;
+pub mod time;
+
 /// Versión del núcleo (la misma que la del workspace).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

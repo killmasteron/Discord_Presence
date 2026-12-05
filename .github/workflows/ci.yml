@@ -39,7 +39,7 @@ jobs:
       - name: Herramientas de Rust
         uses: taiki-e/install-action@v2
         with:
-          tool: cargo-nextest,cargo-deny,cargo-audit
+          tool: cargo-nextest,cargo-deny,cargo-audit,cargo-llvm-cov
 
       - name: Dependencias del frontend
         run: npm ci
@@ -59,11 +59,17 @@ jobs:
       - name: Rust · tests
         run: cargo nextest run --workspace --locked
 
+      - name: Rust · cobertura del núcleo (≥ 85 % de líneas)
+        run: cargo llvm-cov nextest -p presenceforge-core --locked --fail-under-lines 85 --summary-only
+
       - name: Rust · deny
         run: cargo deny --locked check
 
       - name: Rust · audit
         run: cargo audit --deny warnings
+
+      - name: Bindings TS al día
+        run: node tools/check-bindings.mjs
 
       - name: Frontend · svelte-check
         run: npm run check
@@ -92,10 +98,7 @@ jobs:
 
       - name: Empaquetar ZIP portable
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist-portable/PresenceForge/data | Out-Null
-          Copy-Item target/release/presenceforge.exe dist-portable/PresenceForge/PresenceForge.exe
-          Compress-Archive -Path dist-portable/PresenceForge -DestinationPath PresenceForge-x64.zip
+        run: ./tools/package.ps1 -Arch x64 -Out .
 
       - uses: actions/upload-artifact@v4
         with:
@@ -125,8 +128,11 @@ jobs:
       - run: npm ci
       - name: Build portable ARM64
         run: npm run tauri build -- --no-bundle --target aarch64-pc-windows-msvc
+      - name: Empaquetar ZIP portable ARM64
+        shell: pwsh
+        run: ./tools/package.ps1 -Exe target/aarch64-pc-windows-msvc/release/presenceforge.exe -Arch arm64 -Out .
       - uses: actions/upload-artifact@v4
         with:
           name: PresenceForge-arm64
-          path: target/aarch64-pc-windows-msvc/release/presenceforge.exe
+          path: PresenceForge-arm64.zip
           if-no-files-found: error

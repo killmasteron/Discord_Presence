@@ -71,10 +71,10 @@ La separación `core` (sin dependencia de Tauri) / `src-tauri` (shell) es una de
 
 ### 4.1 Transporte y framing
 
-- Candidatos `\\?\pipe\discord-ipc-0` … `9` en orden; el prefijo es configurable para que los tests usen pipes privados y nunca toquen el Discord real del equipo de desarrollo.
+- Candidatos `\\?\pipe\discord-ipc-0` … `9` en orden. El cliente es genérico sobre el trait `Connector` (`discord::transport`): en producción `NamedPipeConnector::discord()`; en pruebas, pipes con un prefijo privado o flujos en memoria, de modo que nunca se toca el Discord real del equipo de desarrollo (D-034).
 - Apertura directa con `tokio::net::windows::named_pipe::ClientOptions` (sin comprobar antes la existencia de la ruta, porque consultar metadatos de un pipe puede consumir una instancia). `ERROR_FILE_NOT_FOUND` → siguiente índice; `ERROR_PIPE_BUSY` → hasta 3 reintentos cortos sobre el mismo índice antes de pasar al siguiente.
 - Frame: cabecera `opcode: u32 LE` + `len: u32 LE` + JSON UTF-8. **Cada frame se serializa en un único buffer** y se escribe completo. Los opcodes (0 HANDSHAKE, 1 FRAME, 2 CLOSE, 3 PING, 4 PONG) se decodifican a un `enum` con un `TryFrom<u32>` que rechaza valores desconocidos (nunca transmutaciones).
-- Lectura **cancel-safe**: la tarea dueña del pipe espera `readable()` dentro de `select!` y lee con `try_read` en un `BytesMut`; un decodificador incremental extrae frames completos (soporta frames partidos y varios pegados). Tamaño máximo de frame entrante 64 KiB → error tipado y reconexión (nunca reservas de memoria guiadas por una cabecera corrupta).
+- Lectura **cancel-safe**: la tarea dueña del pipe lee con `AsyncReadExt::read` (cancelable sin perder datos) en un búfer de 4 KiB dentro de `select!`, y el estado parcial vive en `FrameDecoder` (`discord::frame`), que extrae frames completos (soporta frames partidos y varios pegados). La cabecera se comprueba antes de esperar el cuerpo: opcode desconocido o frame > 64 KiB → error tipado y reconexión (nunca reservas de memoria guiadas por una cabecera corrupta). Un EOF a mitad de frame es `Truncated`.
 - `nonce` por petición: `pf-<sesión>-<secuencia>` (único por conexión, sin dependencias). Respuestas emparejadas **por nonce**, no por orden.
 
 ### 4.2 Cliente (actor) y máquina de estados
@@ -104,16 +104,20 @@ La separación `core` (sin dependencia de Tauri) / `src-tauri` (shell) es una de
 
 **API del actor (handle clonable):**
 
-- `set_desired(Desired { client_id: Option<ApplicationId>, activity: Option<ValidatedActivity>, priority: Interactive | Background })` — no bloquea; sustituye lo deseado (*latest wins*).
-- `status() -> watch::Receiver<ClientStatus>` — `Idle`, `DiscordNotFound`, `Connecting`, `Connected`, `PresenceActive`, `RateLimited`, `Error`.
-- `shutdown(timeout)` — envía `SET_ACTIVITY` con `activity: null`, **espera el acuse** (cerrar el pipe justo después de limpiar puede hacer que la limpieza no se aplique) y cierra.
+- `DiscordClient::spawn(connector, ClientConfig)` arranca el actor; `handle()` da un `ClientHandle` clonable.
+- `set_desired(Desired { client_id: Option<ApplicationId>, activity: Option<ValidatedActivity>, priority: Interactive | Background })` — no bloquea; sustituye lo deseado (*latest wins*). Si alguna petición pendiente fue interactiva, el envío se trata como interactivo.
+- `status() -> watch::Receiver<ClientStatus>` con `state` (`Idle`, `Connecting{retry_in}`, `DiscordNotFound{retry_in}`, `Connected{pipe}`, `PresenceActive{pipe}`, `RateLimited{retry_in}`, `Error(FatalError)`), `user` (solo en memoria, `Debug` redactado), `rejection` (último `ERROR` de Discord, tal cual) y `confirmed` (actividad acusada en la conexión actual).
+- `DiscordClient::shutdown(límite)` — envía `SET_ACTIVITY` con `activity: null` **respetando el limitador**, **espera el acuse** (cerrar el pipe justo después de limpiar puede hacer que la limpieza no se aplique) y cierra; si no da tiempo, solo cierra (D-035). Soltar el `DiscordClient` aborta el actor y cierra el pipe.
 
 **Bucle de reconciliación.** En cada iteración el actor compara `desired` con `sent`:
 
 1. `desired.client_id` ≠ `client_id` de la conexión → si había presencia, la limpia (con acuse); cierra y reconecta con el nuevo ID (cada preset puede tener su propio Application ID).
 2. Conectado y `desired.activity` ≠ `sent` → pide turno al limitador; si no hay turno, programa un temporizador para `next_allowed()` y, al vencer, envía **lo deseado en ese momento** (*coalescing*). Si lo deseado vuelve a igualar lo enviado, no se envía nada (deduplicación).
-3. Respuesta `evt: "ERROR"`: si es de validación, se publica `LastError::Rejected{code,message}` y no se reintenta la misma actividad; si es de rate limit, `RateLimited` con backoff.
-4. EOF, `CLOSE` o timeout de respuesta (10 s) → reconexión con backoff exponencial y *jitter* (1 s → 30 s); tras `READY`, se reaplica lo deseado (respetando el limitador).
+3. Respuesta `evt: "ERROR"` a nuestro nonce: si es de validación, se publica `rejection {code, message}` y no se reintenta esa actividad (si lo rechazado era la limpieza, se cierra la conexión); si es de rate limit, `RateLimited` con backoff.
+4. EOF, `CLOSE` genérico, frame inválido o sin respuesta en 10 s → reconexión con backoff exponencial y *jitter* (1 s → 30 s, `SplitMix64`); tras `READY`, se reaplica lo deseado respetando el limitador, que **no** se reinicia al reconectar.
+5. Handshake: `READY` en 5 s (respondiendo a `PING` entre medias). `CLOSE 4000/4004` o `ERROR 4007` → `Error` fatal para ese Application ID; cualquier otro fallo → se prueba el siguiente pipe.
+
+Toda la configuración (`ClientConfig`, `LimiterConfig`) solo puede **endurecer** los valores de producción (D-033).
 
 `pid` = `std::process::id()`, de modo que Discord limpia la presencia si el proceso muere sin despedirse.
 
@@ -122,7 +126,7 @@ La separación `core` (sin dependencia de Tauri) / `src-tauri` (shell) es una de
 Struct puro con reloj inyectado, dentro del actor:
 
 - **Ventana deslizante**: como máximo **N envíos en cualquier ventana de W segundos** (por defecto 3 en 20 s, por debajo del límite documentado de 5/20 s) y un **espaciado mínimo** entre envíos (5 s). Garantiza el máximo en *cualquier* ventana, cosa que un token bucket con ráfaga no garantiza sin parámetros muy lentos.
-- **Prioridad de fondo**: rotaciones, plantillas, horarios y reglas por proceso exigen además ≥ 15 s desde el último envío de fondo (la cadencia de la guía oficial heredada de `discord-rpc`). La rotación nunca baja de 30 s.
+- **Prioridad de fondo**: rotaciones, plantillas, horarios y reglas por proceso exigen además ≥ 15 s desde el último envío **de cualquier tipo** (la cadencia de la guía oficial heredada de `discord-rpc`; D-033 lo endurece respecto a D-008). La rotación nunca baja de 30 s.
 - **Coalescing + deduplicación**: solo existe un estado deseado; nunca hay cola de actualizaciones intermedias.
 - **Backoff ante rate limit** (CLOSE 4002, error 5011 o mensaje de límite): 60 s → 2 → 4 → 8 min (máx. 10 min); se reinicia tras un envío aceptado.
 - **Handshakes**: como máximo 2 completados por minuto (una fuente no oficial afirma ese límite de conexiones).
@@ -136,11 +140,12 @@ Los valores definitivos se fijan en `DECISIONS.md` a partir de `RESEARCH.md §Ra
 ActivityTemplate (editable, con interruptores y variables)
    └─ render(ctx: hora, uptime, contador, rng) ─▶ RenderedActivity (texto final)
         └─ validate() ─▶ ValidatedActivity (newtype: solo construible validando)
-             └─ to_ipc_json() ─▶ payload SET_ACTIVITY (snapshots insta)
+             └─ protocol::set_activity_payload(pid, nonce, …) ─▶ SET_ACTIVITY (snapshots insta)
 ```
 
-- `Field<T> { enabled, value }`: cada campo tiene interruptor on/off sin perder su valor.
-- `validate()` devuelve **todas** las incidencias con ruta de campo y código (`TooShort{min}`, `TooLong{max}`, `NotHttps`, `TooManyButtons`, `EndBeforeStart`…), que la UI traduce. Los límites son los verificados contra el cliente real (D-009): longitudes en unidades UTF-16 sobre el texto recortado; URL de imagen externa ≤ 256 aunque el esquema admita 300.
+- Fase 3 (hecho): `Activity` es la actividad ya renderizada; su forma impide representar lo que no se ve (un `large_text` sin imagen, un `details_url` sin `details`) y solo admite los tipos 0/2/3/5. `ValidatedActivity` solo se construye con `Activity::validate()`, que normaliza (recorta, omite vacíos) y devuelve `Validation` con **todas** las incidencias.
+- Fase 5: `ActivityTemplate` con `Field<T> { enabled, value }` (interruptor on/off sin perder el valor) y variables, que se renderiza a `Activity`.
+- Cada incidencia lleva el campo con su nombre del protocolo (`buttons[0].label`…), una gravedad (error o aviso) y un código (`TooShort{min}`, `TooLong{max}`, `InvalidUrl`, `InsecureUrl`, `CredentialsInUrl`, `TooManyButtons{max}`, `EndNotAfterStart`, `TimestampOutOfRange`, `AssetKeyUppercase`…) con mensaje en español, que la UI traduce. Los límites son los verificados contra el cliente real (D-009): longitudes en unidades UTF-16 sobre el texto recortado; URL de imagen externa ≤ 256 aunque el esquema admita 300.
 - Reglas de serialización: se omiten campos vacíos o desactivados (un array `buttons` vacío hace fallar la llamada); textos e imágenes sin su imagen no se envían; `type` solo 0/2/3/5; `timestamps` en milisegundos (D-010).
 - La validación de Rust es la **autoridad**. La UI calcula contadores al instante con límites exportados desde Rust, y para la validación completa y la vista previa llama a `render_preview` (sin duplicar reglas en TypeScript).
 
@@ -226,9 +231,10 @@ Mínima, tipada y generada desde Rust (ver DECISIONS: generador de tipos).
 | `presets_import` · `presets_export` | `.pfpreset` (diálogos nativos abiertos desde Rust) |
 | `render_preview` | Plantilla → actividad renderizada + incidencias de validación |
 | `activate` · `deactivate` · `pause` · `resume` · `next_preset` · `set_mode` | Activación y automatización |
-| `config_update` | Ajustes, rotación, horarios, reglas por proceso, atajos, autoarranque |
-| `open_external` | Abre una URL `https` validada en el navegador del sistema |
-| `window_minimize` · `window_toggle_maximize` · `window_close` · `ui_ready` | Ventana (cerrar = destruir o salir, según ajustes) |
+| `config_update` · `shortcut_check` | Ajustes, rotación, horarios, reglas por proceso, atajos |
+| `app_info` · `autostart_set` | Plataforma (Mica, idioma del sistema) e inicio con Windows |
+| `open_external` · `open_data_dir` | Abre una URL `https` validada en el navegador del sistema / la carpeta de datos |
+| `window_minimize` · `window_toggle_maximize` · `window_close` · `ui_ready` · `quit_app` | Ventana (cerrar = destruir o salir, según ajustes) y salir |
 
 | Evento (núcleo → UI) | Contenido |
 |---|---|
@@ -273,7 +279,7 @@ src/
 
 **Permisos de la UI** (capability única para la ventana `main`): `core:event:allow-listen`, `core:event:allow-unlisten`, `core:window:allow-start-dragging`, `allow-minimize`, `allow-toggle-maximize`, `allow-internal-toggle-maximize`, `allow-is-maximized` y un `allow-<cmd>` por cada comando propio. Nada de `core:default`. `build.rs` declara los comandos con `AppManifest::commands(&[…])` (sin ese manifiesto Tauri no comprueba permisos de comandos propios) y `build.removeUnusedCommands: true`. El plugin `opener` no se concede a la UI: `open_external` valida en Rust y lo llama desde allí. `freezePrototype` se evalúa en la fase 4 (puede romper librerías).
 
-CSP objetivo: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`. `img-src https:` existe solo para previsualizar imágenes que el propio usuario introduce. Tauri añade *hashes* y *nonces* a la CSP al empaquetar; Svelte 5 no debería necesitar `'unsafe-inline'` (estilos por CSSOM y Web Animations), lo que se comprueba en E2E buscando violaciones de CSP.
+CSP objetivo: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.discordapp.com; font-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`. `img-src` solo admite el CDN de Discord para el avatar opcional (D-014): la vista previa no descarga las imágenes del preset, muestra su clave o dominio (D-052). Tauri añade *hashes* y *nonces* a la CSP al empaquetar; Svelte 5 no debería necesitar `'unsafe-inline'` (estilos por CSSOM y Web Animations), lo que se comprueba en E2E buscando violaciones de CSP.
 
 ## 11. Rendimiento
 
@@ -290,7 +296,7 @@ CSP objetivo: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 
 |---|---|---|
 | Framing, protocolo, validación, plantillas | `cargo nextest`, `proptest`, `insta` | — |
 | Limitador, motor, horarios, rotación | Tiempo simulado de `tokio` (`time::pause`) | `Clock`, RNG con semilla |
-| Cliente IPC | Servidor de pipe simulado y programable | Prefijo del pipe |
+| Cliente IPC | Servidor simulado y programable (`tests/support`): en memoria con reloj pausado y sobre pipes reales en tiempo real (D-037) | `Connector`, prefijo del pipe, semilla del *jitter* |
 | Store | Carpetas temporales, fallos inyectados entre pasos | `DataDir`, escritor de archivos |
 | Reglas por proceso | Lista de procesos falsa | `ProcessLister` |
 | UI | Vitest + Testing Library, axe | API del núcleo simulada |

@@ -1,0 +1,5 @@
+---
+source: crates/presenceforge-core/tests/snapshots.rs
+expression: json
+---
+{"cmd":"SET_ACTIVITY","args":{"pid":4242,"activity":{"name":"X","type":3,"details":"Scrolleando el timeline","state":"En X"}},"nonce":"pf-1-1"}
