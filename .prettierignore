@@ -1,0 +1,9 @@
+dist/
+target/
+node_modules/
+package-lock.json
+src-tauri/gen/
+src-tauri/icons/
+tools/discord-probe/results/
+docs/
+*.md

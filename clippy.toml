@@ -1,0 +1,8 @@
+# Las reglas sin pánicos aplican al código de producción; los tests pueden usar unwrap/expect.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+
+# Nombres propios que no son código (evita falsos positivos de doc_markdown).
+doc-valid-idents = ["PresenceForge", "WebView2", "WebView", "GitHub", ".."]

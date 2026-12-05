@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: short
+
+jobs:
+  checks:
+    name: Calidad + tests + build (x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain de Rust (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Herramientas de Rust
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest,cargo-deny,cargo-audit
+
+      - name: Dependencias del frontend
+        run: npm ci
+
+      - name: Marcadores pendientes en el código
+        run: node tools/no-todo.mjs
+
+      - name: Frontend · build
+        run: npm run build
+
+      - name: Rust · fmt
+        run: cargo fmt --all --check
+
+      - name: Rust · clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Rust · tests
+        run: cargo nextest run --workspace --locked
+
+      - name: Rust · deny
+        run: cargo deny --locked check
+
+      - name: Rust · audit
+        run: cargo audit --deny warnings
+
+      - name: Frontend · svelte-check
+        run: npm run check
+
+      - name: Frontend · lint
+        run: npm run lint
+
+      - name: Frontend · formato
+        run: npm run format:check
+
+      - name: Frontend · tests
+        run: npm test
+
+      - name: npm audit
+        run: npm audit --audit-level=moderate
+
+      - name: Build portable (sin instalador)
+        run: npm run tauri build -- --no-bundle
+
+      - name: Tamaño del exe
+        shell: pwsh
+        run: |
+          $exe = Get-Item target/release/presenceforge.exe
+          "Tamaño: {0:N2} MB" -f ($exe.Length / 1MB) | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if ($exe.Length -gt 15MB) { throw "El exe supera el presupuesto de 15 MB" }
+
+      - name: Empaquetar ZIP portable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist-portable/PresenceForge/data | Out-Null
+          Copy-Item target/release/presenceforge.exe dist-portable/PresenceForge/PresenceForge.exe
+          Compress-Archive -Path dist-portable/PresenceForge -DestinationPath PresenceForge-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PresenceForge-x64
+          path: PresenceForge-x64.zip
+          if-no-files-found: error
+
+  arm64:
+    name: Build cruzado (ARM64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    # Experimental hasta verificar el exe en un equipo ARM64 real (D-025).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain + target ARM64
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: arm64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build portable ARM64
+        run: npm run tauri build -- --no-bundle --target aarch64-pc-windows-msvc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PresenceForge-arm64
+          path: target/aarch64-pc-windows-msvc/release/presenceforge.exe
+          if-no-files-found: error

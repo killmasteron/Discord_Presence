@@ -1,0 +1,20 @@
+# Compilación
+/target/
+/dist/
+/src-tauri/gen/
+/coverage/
+
+# Dependencias
+node_modules/
+
+# Datos locales de la app en modo portable y resultados de la sonda (pueden contener datos personales)
+/data/
+/tools/discord-probe/results/
+
+# Editor / sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+Thumbs.db
+.DS_Store

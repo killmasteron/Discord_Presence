@@ -1,0 +1,11 @@
+# cargo-audit analiza Cargo.lock completo, incluidas dependencias opcionales que no se
+# compilan. cargo-deny (deny.toml) analiza el grafo real por objetivo y es la referencia.
+# Cada excepción debe justificar por qué no afecta al binario distribuido.
+
+[advisories]
+ignore = [
+  # chrono «unmaintained» (no es una vulnerabilidad). Solo figura como dependencia
+  # opcional de serde_with (vía tauri-utils) y no se compila para Windows:
+  # `cargo tree -i chrono --target all` no devuelve nada. Revisar al actualizar Tauri.
+  "RUSTSEC-2026-0543",
+]

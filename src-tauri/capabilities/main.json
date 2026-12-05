@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Permisos mínimos de la ventana principal: arrastrar la barra de título y los comandos propios declarados en build.rs. Sin fs, shell, http ni opener.",
+  "windows": ["main"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "allow-ui-ready",
+    "allow-window-minimize",
+    "allow-window-toggle-maximize",
+    "allow-window-close"
+  ]
+}

@@ -1,0 +1,57 @@
+# cargo-deny: licencias, avisos de seguridad, crates prohibidos y orígenes.
+# https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+targets = [
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
+all-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+# Sin excepciones: si aparece un aviso, se actualiza o se documenta aquí con su motivo.
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "BSL-1.0",
+  "CC0-1.0",
+  "Unicode-3.0",
+  "Unlicense",
+  # Débil por archivo (no contamina el binario); la usan crates de parseo CSS/HTML de Tauri.
+  "MPL-2.0",
+]
+
+[bans]
+# Tauri arrastra versiones duplicadas inevitables; se vigilan sin romper la CI.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  # Clientes de red: la app no hace peticiones (D-015). Ver también tests/no_forbidden_apis.rs.
+  { name = "reqwest" },
+  { name = "ureq" },
+  { name = "hyper" },
+  { name = "isahc" },
+  { name = "curl" },
+  { name = "tungstenite" },
+  { name = "openssl" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
