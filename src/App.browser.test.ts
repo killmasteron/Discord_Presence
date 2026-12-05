@@ -147,7 +147,9 @@ describe('editor', () => {
     await expect.element(duration).toHaveValue('4:00');
 
     await page.getByRole('button', { name: 'Usar «Escuchando»' }).click();
-    await expect.poll(() => app.preset('p_mock_claude-code')?.activity.kind, { timeout: 2000 }).toBe('listening');
+    await expect
+      .poll(() => app.preset('p_mock_claude-code')?.activity.kind, { timeout: 2000 })
+      .toBe('listening');
     await expect.element(page.getByRole('button', { name: 'Usar «Escuchando»' })).not.toBeInTheDocument();
     await expect.element(page.getByRole('progressbar').first()).toBeVisible();
   });

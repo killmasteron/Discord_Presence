@@ -3,6 +3,10 @@
 // URL https (Discord las descarga; la app no).
 //
 //   node tools/assets/preset-icons.mjs   → assets/presets/v1/*.png (512 × 512)
+//                                           src/lib/assets/presets/*.png (128 × 128)
+//
+// Las miniaturas van dentro de la UI para que la biblioteca y la vista previa muestren
+// el icono sin descargar nada (la CSP solo admite imágenes propias y el CDN de Discord).
 //
 // Si cambia algún dibujo, súbelo a una carpeta nueva (`v2/`) y actualiza la URL base en
 // `builtin.rs`: Discord guarda en caché las imágenes por URL.
@@ -15,7 +19,9 @@ import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'assets/presets/v1');
+const THUMBS = path.join(ROOT, 'src/lib/assets/presets');
 const SIZE = 512;
+const THUMB = 128;
 
 /** [clave del preset, icono de Lucide, color inicial, color final] */
 export const ICONS = [
@@ -69,16 +75,22 @@ export function iconSvg(icon, from, to, size = SIZE) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(OUT, { recursive: true });
+  mkdirSync(THUMBS, { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge' });
   try {
     const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
-    for (const [key, icon, from, to] of ICONS) {
-      await page.setContent(
-        `<html><body style="margin:0;background:transparent">${iconSvg(icon, from, to)}</body></html>`,
-      );
-      const png = await page.locator('svg').screenshot({ omitBackground: true });
-      writeFileSync(path.join(OUT, `${key}.png`), png);
-      console.log(`assets/presets/v1/${key}.png`);
+    for (const [dir, size] of [
+      [OUT, SIZE],
+      [THUMBS, THUMB],
+    ]) {
+      for (const [key, icon, from, to] of ICONS) {
+        await page.setContent(
+          `<html><body style="margin:0;background:transparent">${iconSvg(icon, from, to, size)}</body></html>`,
+        );
+        const png = await page.locator('svg').screenshot({ omitBackground: true });
+        writeFileSync(path.join(dir, `${key}.png`), png);
+        console.log(path.relative(ROOT, path.join(dir, `${key}.png`)));
+      }
     }
   } finally {
     await browser.close();

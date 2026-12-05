@@ -89,6 +89,8 @@ Importar/exportar no está en la E2E: usa los diálogos nativos de Windows (D-04
 
 Resultado del 05/12/2026: 11/11 pasos, 5 `SET_ACTIVITY`, 1 conexión, ~27 s.
 
+Con el mismo arranque (`tools/e2e/launch.mjs`: carpeta temporal, Discord simulado y Application ID ficticio) se generan las imágenes del README: `screenshots.mjs` (capturas) y `demo.mjs` (GIF, con `ffmpeg`). Nunca muestran datos reales.
+
 ## Rendimiento (`tools/bench`)
 
 ```powershell
@@ -139,6 +141,8 @@ Con la release o el ZIP, tu Application ID y Discord de escritorio abierto. Para
 - [ ] Imagen por clave de asset (subida a tu aplicación) y por URL `https://`; el texto al pasar el ratón.
 - [ ] Enlaces de la primera y segunda línea, y botones (desde otra cuenta).
 - [ ] Tiempo: desde que se activa, persistente (sobrevive a reiniciar la app), hasta una fecha (cuenta atrás) y hora local.
+- [ ] «Reproduciendo» con Escuchando y con Viendo: barra de progreso con la posición inicial elegida; con «Repetir», al llegar al final vuelve a empezar (un envío por vuelta).
+- [ ] Los presets incluidos muestran su icono (imagen por URL) y su texto al pasar el ratón.
 - [ ] Grupo «2 de 4».
 - [ ] Un preset con Application ID propio sale a nombre de esa otra aplicación.
 

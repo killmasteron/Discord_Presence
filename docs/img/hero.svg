@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="PresenceForge: tu Discord Rich Presence, a tu manera">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0f1c"/><stop offset="1" stop-color="#1a1440"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8e81ff" stop-opacity="0.55"/><stop offset="1" stop-color="#8e81ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5fa2" stop-opacity="0.35"/><stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c4bcff"/><stop offset="1" stop-color="#8e81ff"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: 'Segoe UI Variable Display','Segoe UI',Inter,system-ui,-apple-system,sans-serif; }
+    .name { font-size: 64px; font-weight: 700; fill: url(#brand); letter-spacing: -1px; }
+    .tag { font-size: 25px; fill: #e6e4f5; }
+    .sub { font-size: 17px; fill: #a9a6c4; }
+    .chip { font-size: 15px; fill: #d9d5ff; font-weight: 600; }
+    .label { font-size: 13px; font-weight: 700; fill: #f2f3f5; letter-spacing: 0.4px; }
+    .title { font-size: 20px; font-weight: 600; fill: #f2f3f5; }
+    .line { font-size: 17px; fill: #b5bac1; }
+    .time { font-size: 13px; fill: #b5bac1; }
+  </style>
+  <rect width="1280" height="420" rx="24" fill="url(#bg)"/>
+  <ellipse cx="900" cy="140" rx="360" ry="220" fill="url(#glow1)">
+    <animate attributeName="cx" values="880;940;880" dur="14s" repeatCount="indefinite"/>
+  </ellipse>
+  <ellipse cx="180" cy="380" rx="320" ry="200" fill="url(#glow2)">
+    <animate attributeName="cx" values="200;140;200" dur="16s" repeatCount="indefinite"/>
+  </ellipse>
+  <g opacity="0.85"><svg x="1140" y="52"  xmlns="http://www.w3.org/2000/svg" width="74" height="74" viewBox="0 0 74 74">
+  <defs>
+    <linearGradient id="g-gta-vi" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#ff9f43"/>
+    </linearGradient>
+    <radialGradient id="h-gta-vi" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="74" height="74" rx="16.28" fill="url(#g-gta-vi)"/>
+  <rect width="74" height="74" rx="16.28" fill="url(#h-gta-vi)"/>
+  <g transform="translate(16.279999999999998 16.279999999999998) scale(1.7266666666666668)" fill="none" stroke="#fff"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></g>
+</svg><animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" dur="6s" begin="-0s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/></g><g opacity="0.85"><svg x="640" y="300"  xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 70 70">
+  <defs>
+    <linearGradient id="g-claude-code" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0875f"/><stop offset="1" stop-color="#b8462c"/>
+    </linearGradient>
+    <radialGradient id="h-claude-code" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="70" height="70" rx="15.4" fill="url(#g-claude-code)"/>
+  <rect width="70" height="70" rx="15.4" fill="url(#h-claude-code)"/>
+  <g transform="translate(15.399999999999999 15.399999999999999) scale(1.6333333333333335)" fill="none" stroke="#fff"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></g>
+</svg><animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" dur="6s" begin="-1.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/></g><g opacity="0.85"><svg x="1170" y="300"  xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g-vs-code" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f8df7"/><stop offset="1" stop-color="#1d3fae"/>
+    </linearGradient>
+    <radialGradient id="h-vs-code" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14.08" fill="url(#g-vs-code)"/>
+  <rect width="64" height="64" rx="14.08" fill="url(#h-vs-code)"/>
+  <g transform="translate(14.079999999999998 14.079999999999998) scale(1.4933333333333334)" fill="none" stroke="#fff"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></g>
+</svg><animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" dur="6s" begin="-2.1s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/></g><g opacity="0.85"><svg x="606" y="58"  xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <defs>
+    <linearGradient id="g-serie" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#c2570c"/>
+    </linearGradient>
+    <radialGradient id="h-serie" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="56" height="56" rx="12.32" fill="url(#g-serie)"/>
+  <rect width="56" height="56" rx="12.32" fill="url(#h-serie)"/>
+  <g transform="translate(12.319999999999999 12.319999999999999) scale(1.3066666666666669)" fill="none" stroke="#fff"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M7 21h10"/><rect width="20" height="14" x="2" y="3" rx="2"/></g>
+</svg><animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" dur="6s" begin="-3s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/></g>
+  
+  <g class="card">
+    <rect x="700" y="92" width="500" height="236" rx="18" fill="#232428" stroke="#ffffff14"/>
+    <text x="726" y="132" class="label">ESCUCHANDO A MÚSICA</text>
+    <svg x="726" y="152" class="art" xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104">
+  <defs>
+    <linearGradient id="g-musica" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b06cf5"/><stop offset="1" stop-color="#5b21b6"/>
+    </linearGradient>
+    <radialGradient id="h-musica" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="104" height="104" rx="22.88" fill="url(#g-musica)"/>
+  <rect width="104" height="104" rx="22.88" fill="url(#h-musica)"/>
+  <g transform="translate(22.879999999999995 22.879999999999995) scale(2.426666666666667)" fill="none" stroke="#fff"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></g>
+</svg>
+    <text x="850" y="178" class="title">Música</text>
+    <text x="850" y="206" class="line">Lo-fi para programar</text>
+    <text x="850" y="232" class="line">Mi lista de reproducción</text>
+    <rect x="726" y="282" width="448" height="6" rx="3" fill="#4e5058"/>
+    <rect x="726" y="282" width="8" height="6" rx="3" fill="#f2f3f5">
+      <animate attributeName="width" values="8;448" dur="9s" repeatCount="indefinite"/>
+    </rect>
+    <text x="726" y="312" class="time">0:00</text>
+    <text x="1174" y="312" class="time" text-anchor="end">3:30</text>
+  </g>
+  <text x="72" y="150" class="name">PresenceForge</text>
+  <text x="74" y="200" class="tag">Tu Discord Rich Presence, a tu manera.</text>
+  <text x="74" y="236" class="sub">Diseña presencias con imágenes, botones y barra de progreso,</text>
+  <text x="74" y="260" class="sub">y cámbialas a mano, por horario o según el programa abierto.</text>
+  <g transform="translate(74 296)">
+    <rect width="146" height="36" rx="18" fill="#ffffff12" stroke="#ffffff26"/>
+    <circle cx="22" cy="18" r="5" fill="#23a55a">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="36" y="23" class="chip">Sin tu token</text>
+    <rect x="158" width="128" height="36" rx="18" fill="#ffffff12" stroke="#ffffff26"/>
+    <text x="178" y="23" class="chip">Portable</text>
+    <rect x="298" width="154" height="36" rx="18" fill="#ffffff12" stroke="#ffffff26"/>
+    <text x="318" y="23" class="chip">Exe de 3,5 MB</text>
+  </g>
+</svg>

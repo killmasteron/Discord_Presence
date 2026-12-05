@@ -6,6 +6,7 @@
   import type { ImageView } from '../../bindings/ImageView';
   import type { UserView } from '../../bindings/UserView';
   import { formatClock } from '../../clock';
+  import { thumbnailFor } from '../../presets';
   import { type Key, t } from '../../i18n/index.svelte';
 
   interface Props {
@@ -91,8 +92,12 @@
       aria-label={image.text ?? (small ? t('editor.smallImage') : t('editor.largeImage'))}
       role="img"
     >
-      <ImageIcon size={small ? 10 : 22} aria-hidden="true" />
-      {#if !small}<span class="asset-key">{caption(image.image)}</span>{/if}
+      {#if thumbnailFor(image.image)}
+        <img class="asset-img" src={thumbnailFor(image.image)} alt="" />
+      {:else}
+        <ImageIcon size={small ? 10 : 22} aria-hidden="true" />
+        {#if !small}<span class="asset-key">{caption(image.image)}</span>{/if}
+      {/if}
     </span>
   {/if}
 {/snippet}
@@ -214,6 +219,11 @@
     border-radius: 8px;
     align-content: center;
     gap: 4px;
+  }
+  .asset-img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
   }
   .asset-key {
     max-width: 64px;

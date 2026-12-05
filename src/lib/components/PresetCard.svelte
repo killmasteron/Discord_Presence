@@ -1,15 +1,19 @@
 <script lang="ts">
   import Copy from '@lucide/svelte/icons/copy';
   import Download from '@lucide/svelte/icons/download';
+  import Gamepad from '@lucide/svelte/icons/gamepad-2';
+  import Headphones from '@lucide/svelte/icons/headphones';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Play from '@lucide/svelte/icons/play';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Star from '@lucide/svelte/icons/star';
   import Trash from '@lucide/svelte/icons/trash-2';
+  import Trophy from '@lucide/svelte/icons/trophy';
+  import Tv from '@lucide/svelte/icons/tv';
 
   import type { PresetView } from '../bindings/PresetView';
   import { t } from '../i18n/index.svelte';
-  import { summary } from '../presets';
+  import { summary, thumbnailFor } from '../presets';
 
   interface Props {
     preset: PresetView;
@@ -28,6 +32,12 @@
 
   let p: Props = $props();
   const line = $derived(summary(p.preset));
+  const KIND_ICON = { playing: Gamepad, listening: Headphones, watching: Tv, competing: Trophy };
+  const KindIcon = $derived(KIND_ICON[p.preset.activity.kind]);
+  const thumbnail = $derived.by(() => {
+    const image = p.preset.activity.largeImage;
+    return image.enabled ? thumbnailFor(image.value.image) : null;
+  });
 
   function keydown(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget) return;
@@ -55,7 +65,13 @@
   onkeydown={keydown}
   onfocus={p.onselect}
 >
-  <div class="flex items-start gap-2">
+  <div class="flex items-start gap-3">
+    <span
+      class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-surface-2 text-ink-muted"
+      aria-hidden="true"
+    >
+      {#if thumbnail}<img src={thumbnail} alt="" class="size-full" />{:else}<KindIcon size={18} />{/if}
+    </span>
     <div class="min-w-0 flex-1">
       <h3 class="truncate text-[15px] font-semibold">{p.preset.title}</h3>
       <p class="truncate text-sm text-ink-muted">{line || '—'}</p>

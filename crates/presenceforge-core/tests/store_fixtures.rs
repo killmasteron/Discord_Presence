@@ -12,6 +12,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use presenceforge_core::builtin;
 use presenceforge_core::config::{Config, Mode, Rotation, State, Theme};
 use presenceforge_core::discord::backoff::SplitMix64;
 use presenceforge_core::library::PresetsDoc;
@@ -47,12 +48,12 @@ fn sample() -> (Config, State, PresetsDoc) {
     (config, state, presets)
 }
 
-fn check<T: Document + PartialEq + std::fmt::Debug>(store: &Store, expected: &T) {
+/// Lee el archivo sin recuperación ni avisos y comprueba que guardarlo produce el mismo
+/// JSON (sin pérdidas ni campos nuevos sorpresa).
+fn load_unchanged<T: Document + std::fmt::Debug>(store: &Store) -> T {
     let loaded = store.load::<T>(NOW);
     assert_eq!(loaded.source, LoadSource::Primary, "{}", T::FILE);
     assert!(loaded.notice.is_none(), "{:?}", loaded.notice);
-    assert_eq!(&loaded.value, expected, "{}", T::FILE);
-    // Guardar lo leído produce el mismo JSON (sin pérdidas ni campos nuevos sorpresa).
     let original: Value =
         serde_json::from_slice(&fs::read(fixtures().join(T::FILE)).unwrap()).unwrap();
     assert_eq!(
@@ -61,6 +62,11 @@ fn check<T: Document + PartialEq + std::fmt::Debug>(store: &Store, expected: &T)
         "{}",
         T::FILE
     );
+    loaded.value
+}
+
+fn check<T: Document + PartialEq + std::fmt::Debug>(store: &Store, expected: &T) {
+    assert_eq!(&load_unchanged::<T>(store), expected, "{}", T::FILE);
 }
 
 fn write<T: Serialize>(name: &str, value: &T) {
@@ -85,7 +91,22 @@ fn v1_files_still_load_unchanged() {
     let store = Store::open(DataDir::at(dir.path())).unwrap();
     check(&store, &config);
     check(&store, &state);
-    check(&store, &presets);
+    // Los presets incluidos evolucionan (revisiones): la fixture guarda los de la versión
+    // 1 y se compara su identidad, no su contenido actual.
+    let mut doc = load_unchanged::<PresetsDoc>(&store);
+    let ids = |d: &PresetsDoc| d.presets.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&doc), ids(&presets));
+
+    // Al arrancar, los incluidos sin modificar pasan solos a la revisión actual.
+    let updated = doc.sync_builtins(&mut SplitMix64::new(1));
+    assert_eq!(updated.len(), doc.presets.len());
+    for preset in &doc.presets {
+        let reference = preset.builtin.as_ref().unwrap();
+        let def = builtin::find(&reference.key).unwrap();
+        assert_eq!(reference.rev, def.rev, "{}", reference.key);
+        assert_eq!(preset.activity, def.activity, "{}", reference.key);
+    }
+    assert_eq!(ids(&doc), ids(&presets));
 }
 
 #[test]

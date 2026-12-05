@@ -2,6 +2,25 @@ import type { ActivityTemplate } from './bindings/ActivityTemplate';
 import type { Preset } from './bindings/Preset';
 import type { PresetView } from './bindings/PresetView';
 
+/** Carpeta pública de las imágenes de los presets incluidos (igual que `IMAGE_BASE` en
+ * `builtin.rs`; un test lo comprueba). */
+export const BUILTIN_IMAGE_BASE =
+  'https://raw.githubusercontent.com/alexdevsys/Discord_Presence/main/assets/presets/v1/';
+
+const THUMBNAILS = import.meta.glob<string>('./assets/presets/*.png', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+});
+
+/** Miniatura local de una imagen de preset incluido (o `null`): así se ve el icono sin
+ * descargar nada. */
+export function thumbnailFor(image: string): string | null {
+  if (!image.startsWith(BUILTIN_IMAGE_BASE)) return null;
+  const file = image.slice(BUILTIN_IMAGE_BASE.length);
+  return /^[a-z0-9-]+\.png$/.test(file) ? (THUMBNAILS[`./assets/presets/${file}`] ?? null) : null;
+}
+
 const off = <T>(value: T) => ({ enabled: false, value });
 const on = <T>(value: T) => ({ enabled: true, value });
 
