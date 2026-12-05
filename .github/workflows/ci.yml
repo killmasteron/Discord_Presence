@@ -57,7 +57,17 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Rust · tests
-        run: cargo nextest run --workspace --locked
+        shell: pwsh
+        # Los fallos salen también como anotaciones (visibles sin descargar los logs).
+        run: |
+          cargo nextest run --workspace --locked --no-fail-fast --color never 2>&1 | Tee-Object nextest.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Select-String -Path nextest.log -Pattern '^\s+(FAIL|TIMEOUT|SIGSEGV) \[|panicked at|^\s+left:|^\s+right:|^assertion' |
+              Select-Object -First 30 |
+              ForEach-Object { "::error title=Rust · tests::$($_.Line.Trim())" }
+            exit $code
+          }
 
       - name: Rust · cobertura del núcleo (≥ 85 % de líneas)
         run: cargo llvm-cov nextest -p presenceforge-core --locked --fail-under-lines 85 --summary-only
