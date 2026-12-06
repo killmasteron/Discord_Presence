@@ -17,8 +17,9 @@ use crate::preset::{ActivityTemplate, ButtonTemplate, Field, ImageTemplate, Time
 pub const IMAGE_BASE: &str =
     "https://raw.githubusercontent.com/alexdevsys/Discord_Presence/main/assets/presets/v1";
 
-/// Revisión actual del contenido de los presets incluidos (2: imágenes y «Reproduciendo»).
-const REV: u32 = 2;
+/// Revisión actual del contenido de los presets incluidos (2: imágenes y «Reproduciendo»;
+/// 3: las imágenes se sirven desde la nueva dirección del repositorio).
+const REV: u32 = 3;
 
 /// Definición de un preset por defecto.
 #[derive(Debug, Clone, PartialEq, Eq)]
