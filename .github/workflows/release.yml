@@ -1,13 +1,18 @@
 name: Release
 
 # Al subir una etiqueta `vX.Y.Z`: compila la release, crea el ZIP portable y publica una
-# Release de GitHub con el ZIP y su SHA-256. Solo usa `gh` y el token del propio workflow.
+# Release de GitHub con el ZIP, sus SHA-256 y una atestación de procedencia firmada por
+# GitHub. Solo usa `gh` y el token del propio workflow.
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: write
+  # Atestación de procedencia (Sigstore): `gh attestation verify` comprueba que el ZIP
+  # salió de este workflow y de este repositorio.
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -43,8 +48,22 @@ jobs:
         shell: pwsh
         run: |
           ./tools/package.ps1 -Arch x64 -Out .
-          $hash = (Get-FileHash PresenceForge-x64.zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  PresenceForge-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
+          $zip = (Get-FileHash PresenceForge-x64.zip -Algorithm SHA256).Hash.ToLower()
+          $exe = (Get-FileHash target/release/presenceforge.exe -Algorithm SHA256).Hash.ToLower()
+          "$zip  PresenceForge-x64.zip", "$exe  PresenceForge/PresenceForge.exe" |
+            Set-Content -Encoding ascii SHA256SUMS.txt
+          $notes = Get-Content -Raw -Encoding utf8 tools/release-notes.md
+          $notes = $notes.Replace('{{ZIP_SHA256}}', $zip).Replace('{{EXE_SHA256}}', $exe)
+          $notes = $notes.Replace('{{TAG}}', '${{ github.ref_name }}').Replace('{{COMMIT}}', '${{ github.sha }}')
+          Set-Content -Encoding utf8 notes.md $notes
+          Get-Content SHA256SUMS.txt
+
+      - name: Atestación de procedencia
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            PresenceForge-x64.zip
+            target/release/presenceforge.exe
 
       - name: Publicar la Release
         shell: pwsh
@@ -52,4 +71,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create '${{ github.ref_name }}' PresenceForge-x64.zip SHA256SUMS.txt
-          --title 'PresenceForge ${{ github.ref_name }}' --generate-notes --verify-tag
+          --title 'PresenceForge ${{ github.ref_name }}' --notes-file notes.md --generate-notes --verify-tag
