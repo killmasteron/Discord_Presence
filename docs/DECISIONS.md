@@ -270,7 +270,7 @@ Los tipos que cruzan a la UI derivan `ts_rs::TS` solo con la feature `ts` (la us
 
 ## D-043 · `unsafe` solo en `src-tauri/src/platform.rs`
 
-El lint del workspace prohíbe `unsafe`; se permite únicamente en `platform.rs`, que envuelve APIs documentadas de Windows con búferes propios: zona horaria (`SystemTimeToTzSpecificLocalTimeEx`), idioma (`GetUserDefaultUILanguage`), procesos (Toolhelp32: solo nombres de ejecutable; jamás se abre un proceso ni se lee su memoria), registro (`HKCU\…\Run` para el inicio con Windows; `HKLM` y `StartupApproved` solo se leen), `ShellExecuteW` para abrir URLs `https://` ya validadas y `MessageBoxW` para avisar de que falta WebView2. Cada bloque lleva su comentario `SAFETY`.
+El lint del workspace prohíbe `unsafe`; se permite únicamente en `platform.rs`, que envuelve APIs documentadas de Windows con búferes propios: zona horaria (`SystemTimeToTzSpecificLocalTimeEx`), idioma (`GetUserDefaultUILanguage`), procesos (Toolhelp32: solo nombres de ejecutable; jamás se abre un proceso ni se lee su memoria), registro (`HKCU\…\Run` para el inicio con Windows; `HKLM` y `StartupApproved` solo se leen), `ShellExecuteW` para abrir URLs `https://` ya validadas y `MessageBoxW` para avisar de que falta WebView2 y, desde D-057, `SetMemoryUsageTargetLevel` de WebView2. Cada bloque lleva su comentario `SAFETY`.
 
 ## D-044 · Motor: estado bajo `Mutex` + un bucle de temporizadores
 
@@ -326,6 +326,17 @@ La E2E, el benchmark y las capturas prueban la release real, así que los argume
 
 Discord dibuja una barra de progreso cuando una actividad «Escuchando» o «Viendo» trae inicio y fin (comprobado en Discord real, F07–F08 de la sonda). El modo `progress` envía `start = activación − posición` y `end = start + duración`, sin campos nuevos. Con «repetir», el motor programa un refresco al final de cada vuelta y envía la siguiente como cambio automático, así que pasa por el espaciado de 15 s; la duración mínima de 30 s deja como mucho un envío cada 30 s. Con otro tipo de actividad Discord muestra una cuenta atrás, y el editor lo avisa con un botón para pasar a «Escuchando».
 
+## D-057 · Menos memoria: cola del log y WebView2
+
+Medido con `tools/bench` y por proceso (working set privado). Cambios, sin tocar el comportamiento:
+
+- **Cola del log**: `tracing-appender` reserva e inicializa su cola entera al crearse (128 000 líneas, ~4 MB que no se liberan). Se limita a 512 líneas con pérdida (nunca bloquea). Bandeja: 7,2 → 3,4 MB.
+- **WebView2, argumentos propios** (repiten los de wry, que se sustituyen): `NetworkServiceInProcess2` (la app no navega; −1 proceso, ~5 MB), `--disable-background-networking` y `--disable-component-update` (descargas de Edge que una UI local no usa; además, menos tráfico). Con ventana opaca (Windows 10 o sin Mica) también `--disable-gpu --in-process-gpu`: pintado por software dentro del proceso principal, sin proceso de GPU (~20 MB). Con Mica se mantiene la GPU porque compone la transparencia y no se puede probar en este equipo. CPU con la barra de progreso animándose: 0,7 % de un núcleo.
+- **Minimizada**: `MemoryUsageTargetLevel = Low` (un runtime de WebView2 antiguo sin esa interfaz lo ignora) y `Normal` al restaurar, vía `webview2-com` (la versión que ya usa Tauri) en `platform.rs`. No se usa `TrySuspend`: congelaría los temporizadores y eventos de la UI.
+- Descartado tras medir: `--js-flags=--lite-mode`, `--max-semi-space-size`, `--enable-low-end-device-mode` (sin efecto) y sacar el almacenamiento del proceso aparte (no se puede). El montón de JS de la UI es de ~4 MB y no crece al navegar.
+
+Resultado (Ryzen 5 3600, Windows 10): con ventana 98 → 69 MB (memoria comprometida 271 → 102 MB), minimizada ~40 MB, bandeja 7,2 → 3,4 MB; arranque 518 → 450 ms. — **Aceptada**
+
 ## Justificación de dependencias
 
 Regla: cada crate o paquete npm necesita una línea aquí con su motivo y la alternativa sin dependencia considerada.
@@ -350,6 +361,7 @@ Regla: cada crate o paquete npm necesita una línea aquí con su motivo y la alt
 | `rfd` 0.18 (sin features) | shell | Diálogos nativos de abrir/guardar `.pfpreset` (D-046) | `tauri-plugin-dialog` (usa `rfd` y añade permisos para la UI) |
 | `tracing` 0.1, `tracing-subscriber` 0.3, `tracing-appender` 0.2 | shell | Logs con rotación diaria (7 archivos) en `data/logs` | `eprintln!` a un archivo: sin rotación ni niveles |
 | `windows` 0.62 | shell | APIs de Windows de D-043 (ya está en el árbol de Tauri) | `windows-sys` (más `unsafe` a mano) |
+| `webview2-com` 0.39 | shell | Nivel de memoria de WebView2 al minimizar (D-057); ya está en el árbol de Tauri | Ninguna: Tauri no expone `MemoryUsageTargetLevel` |
 | `serde_json` 1 | shell | Serializar eventos | Ya está en el árbol |
 | `tempfile` 3 | núcleo (dev) | Carpetas temporales para probar el store | Carpetas a mano en `%TEMP%`: limpieza frágil |
 

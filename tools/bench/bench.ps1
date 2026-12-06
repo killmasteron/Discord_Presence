@@ -97,7 +97,13 @@ $ownWindow = $app.PrivateMemorySize64
 $wvWindow = ($wv | Measure-Object PrivateMemorySize64 -Sum).Sum
 $ramWindow = PrivateWs (@($app.Id) + @($wv | ForEach-Object { $_.Id }))
 
-[void][PfWin]::PostMessage([PfWin]::MainWindow([uint32]$app.Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
+# Minimizada: WebView2 pasa a nivel de memoria bajo (D-057).
+$main = [PfWin]::MainWindow([uint32]$app.Id)
+[void][PfWin]::PostMessage($main, 0x0112, [IntPtr]0xF020, [IntPtr]::Zero) # WM_SYSCOMMAND, SC_MINIMIZE
+Start-Sleep 10
+$ramMin = PrivateWs (@($app.Id) + @(WebViews | ForEach-Object { $_.Id }))
+
+[void][PfWin]::PostMessage($main, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
 Start-Sleep 10
 $app.Refresh()
 $wvTray = (WebViews).Count
@@ -120,6 +126,7 @@ $rows = @(
   [pscustomobject]@{ Medida = 'Tamaño del .exe'; Valor = "$(Mb $size) MB"; Presupuesto = '≤ 15 MB'; Ok = $size -le 15MB; Obligatorio = $true },
   [pscustomobject]@{ Medida = "Arranque hasta ventana visible (mediana de $Runs; $($times -join '/') ms)"; Valor = "$median ms"; Presupuesto = '≤ 1000 ms'; Ok = $median -le 1000; Obligatorio = $true },
   [pscustomobject]@{ Medida = "RAM con ventana (Administrador de tareas: exe + $($wv.Count) procesos WebView2)"; Valor = "$(Mb $ramWindow) MB (memoria comprometida $(Mb ($ownWindow + $wvWindow)) MB)"; Presupuesto = '≤ 120 MB (objetivo)'; Ok = $ramWindow -le 120MB; Obligatorio = $false },
+  [pscustomobject]@{ Medida = 'RAM con la ventana minimizada'; Valor = "$(Mb $ramMin) MB"; Presupuesto = '≤ 60 MB (objetivo)'; Ok = $ramMin -le 60MB; Obligatorio = $false },
   [pscustomobject]@{ Medida = 'RAM en bandeja'; Valor = "$(Mb $ramTray) MB (comprometida $(Mb $ownTray) MB); procesos WebView2: $wvTray"; Presupuesto = '≤ 15 MB, 0 WebView2'; Ok = ($ownTray -le 15MB) -and ($wvTray -eq 0); Obligatorio = $true },
   [pscustomobject]@{ Medida = 'CPU en bandeja (20 s)'; Valor = ('{0:N2} %' -f $cpuPct); Presupuesto = '≈ 0 % (< 0,5 %)'; Ok = $cpuPct -lt 0.5 -and $alive; Obligatorio = $true }
 )

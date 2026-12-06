@@ -5,7 +5,7 @@
 <br>
 
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows11&logoColor=white)
-![Portable](https://img.shields.io/badge/portable-3%2C5%20MB-8E81FF?style=for-the-badge)
+![Portable](https://img.shields.io/badge/portable-3%2C7%20MB-8E81FF?style=for-the-badge)
 ![Sin telemetría](https://img.shields.io/badge/telemetr%C3%ADa-ninguna-23A55A?style=for-the-badge)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-F2F3F5?style=for-the-badge)
 
@@ -47,7 +47,7 @@ Es un único `.exe` portable, sin instalador, que habla con Discord **solo por e
     </td>
     <td valign="top">
       <h3>⚡ Siempre a mano</h3>
-      Bandeja del sistema, atajos globales, paleta de comandos (<code>Ctrl+K</code>) e inicio con Windows. En la bandeja usa unos 7 MB de RAM y 0 % de CPU.
+      Bandeja del sistema, atajos globales, paleta de comandos (<code>Ctrl+K</code>) e inicio con Windows. En la bandeja usa unos 4 MB de RAM y 0 % de CPU.
     </td>
     <td valign="top">
       <h3>🛡️ Segura por diseño</h3>
@@ -287,9 +287,9 @@ No. Se reconecta sola y vuelve a poner la presencia.
 
 Medido con `tools/bench` sobre la release (detalle en [`docs/TESTING.md`](docs/TESTING.md)):
 
-| Tamaño del exe | Arranque | RAM con ventana | RAM en bandeja | CPU en bandeja |
-| :---: | :---: | :---: | :---: | :---: |
-| 3,5 MB | ~0,5 s | ~95 MB | ~7 MB | 0 % |
+| Tamaño del exe | Arranque | RAM con ventana | RAM minimizada | RAM en bandeja | CPU en bandeja |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 3,7 MB | ~0,45 s | ~70 MB | ~40 MB | ~3,5 MB | 0 % |
 
 ## 🛠️ Desarrollo
 

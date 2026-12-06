@@ -2,7 +2,11 @@
 //!
 //! Cerrar a la bandeja **destruye** la ventana y su WebView (ocultarla no libera memoria);
 //! abrirla de nuevo la recrea, invisible hasta que la UI avisa con `ui_ready`.
+//!
+//! Memoria de WebView2 (D-057): argumentos que quitan procesos y servicios que la app no
+//! usa, y nivel de memoria bajo mientras la ventana está minimizada.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use presenceforge_core::config::WindowGeometry;
@@ -27,6 +31,25 @@ const SHOW_FALLBACK: Duration = Duration::from_secs(3);
 
 /// Tamaño mínimo.
 const MIN_SIZE: (f64, f64) = (820.0, 560.0);
+
+/// Argumentos de WebView2 en todos los equipos. Los tres primeros `disable-features` son
+/// los que wry pone por defecto (al dar argumentos propios hay que repetirlos). El
+/// servicio de red va dentro del proceso principal (la app no navega: un proceso menos,
+/// ~5 MB) y se apagan las descargas en segundo plano de Edge (componentes, comprobaciones
+/// de red), que una UI local no necesita.
+const BROWSER_ARGS: &str = concat!(
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection",
+    " --enable-features=NetworkServiceInProcess2",
+    " --disable-background-networking --disable-component-update",
+);
+
+/// Además, con ventana opaca (sin Mica): pintado por software dentro del proceso
+/// principal, sin proceso de GPU (~20 MB menos). La UI es plana y pequeña: se ve igual.
+/// Con Mica se mantiene la GPU, que compone la transparencia de la ventana.
+const BROWSER_ARGS_OPAQUE: &str = " --disable-gpu --in-process-gpu";
+
+/// ¿Está ahora la WebView en nivel de memoria bajo (ventana minimizada)?
+static MEMORY_LOW: AtomicBool = AtomicBool::new(false);
 
 /// Muestra la ventana o la crea si no existe. Nunca bloquea: la creación se hace en una
 /// tarea (en Windows `build()` se bloquea dentro de manejadores síncronos).
@@ -75,7 +98,8 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
             .decorations(false)
             .shadow(true)
             .visible(false)
-            .browser_accelerator_keys(false);
+            .browser_accelerator_keys(false)
+            .additional_browser_args(&browser_args(mica));
     if let Some(state) = &state
         && state.data.portable
     {
@@ -109,8 +133,15 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
         WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
             crate::commands::import_paths(&app_for_events, paths);
         }
+        // Minimizar llega como un cambio de tamaño (a 0×0 en Windows).
+        WindowEvent::Resized(_) => {
+            if let Some(window) = app_for_events.get_webview_window(MAIN_LABEL) {
+                follow_minimized(&window);
+            }
+        }
         _ => {}
     });
+    MEMORY_LOW.store(false, Ordering::Relaxed);
 
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -122,6 +153,24 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
         }
     });
     Ok(window)
+}
+
+/// Argumentos de WebView2 según el tipo de ventana.
+fn browser_args(mica: bool) -> String {
+    if mica {
+        BROWSER_ARGS.to_owned()
+    } else {
+        format!("{BROWSER_ARGS}{BROWSER_ARGS_OPAQUE}")
+    }
+}
+
+/// Minimizada → nivel de memoria bajo; restaurada → normal. Solo llama a WebView2 cuando
+/// el estado cambia.
+fn follow_minimized<R: Runtime>(window: &WebviewWindow<R>) {
+    let minimized = window.is_minimized().unwrap_or(false);
+    if MEMORY_LOW.swap(minimized, Ordering::Relaxed) != minimized {
+        crate::platform::webview_memory_low(window, minimized);
+    }
 }
 
 /// ¿Cae la esquina superior izquierda (con margen) en algún monitor?
@@ -179,4 +228,23 @@ pub(crate) fn close<R: Runtime>(app: &AppHandle<R>) {
         }
     }
     app::quit(app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn browser_args_keep_wry_defaults_and_drop_the_gpu_only_without_mica() {
+        let opaque = browser_args(false);
+        let mica = browser_args(true);
+        for args in [&opaque, &mica] {
+            assert!(args.starts_with(
+                "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --enable-features"
+            ));
+            assert!(!args.contains("  ") && !args.contains('\n'));
+        }
+        assert!(opaque.ends_with(" --disable-gpu --in-process-gpu"));
+        assert!(!mica.contains("gpu"));
+    }
 }

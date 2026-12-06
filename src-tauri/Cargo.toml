@@ -30,6 +30,8 @@ tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "env-filter"] }
 
 [target.'cfg(windows)'.dependencies]
+# La misma versión que usa Tauri: solo para bajar la memoria de WebView2 al minimizar.
+webview2-com = "0.39"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Globalization",

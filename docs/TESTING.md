@@ -101,15 +101,17 @@ Mismas condiciones que la E2E (sin otra PresenceForge abierta, `--data-dir` temp
 
 - **Arranque**: desde lanzar el proceso hasta que la ventana «PresenceForge» es visible (mediana de N). La ventana se crea invisible y solo se muestra cuando la UI ha pintado (`ui_ready`), así que equivale a «UI interactiva».
 - **RAM con ventana**: memoria del Administrador de tareas (working set privado) del exe y de los procesos `msedgewebview2.exe` cuya línea de órdenes contiene la carpeta temporal. Se anota también la memoria comprometida, que es mucho mayor porque el proceso GPU de WebView2 reserva ~160 MB que no ocupa en RAM (D-054).
+- **Minimizada**: tras minimizar y 10 s, la misma suma (WebView2 en nivel de memoria bajo, D-057).
 - **Bandeja**: tras `WM_CLOSE` y 10 s, memoria del exe y número de procesos WebView2 (debe ser 0: la ventana se destruye).
 - **CPU en bandeja**: tiempo de CPU del exe durante 20 s.
 
 Sale con 1 si falla un presupuesto obligatorio; la RAM con ventana es objetivo.
 
-| Fecha | Equipo | .exe | Arranque (mediana de 5) | RAM con ventana | RAM en bandeja | CPU en bandeja |
-|---|---|---|---|---|---|---|
-| 05/12/2026 | Ryzen 5 3600, 16 GB, Windows 10 Home 22H2 (sin Mica) | 3,5 MB | 493 ms (559/493/507/493/491) | 94,9 MB (comprometida 264,8 MB; exe + 6 procesos WebView2) | 7,2 MB (comprometida 8,9 MB), 0 WebView2 | 0,00 % |
-| Presupuesto | | ≤ 15 MB | ≤ 1 s | ≤ 120 MB (objetivo) | ≤ 15 MB | ≈ 0 % |
+| Fecha | Equipo | .exe | Arranque (mediana de 5) | RAM con ventana | RAM minimizada | RAM en bandeja | CPU en bandeja |
+|---|---|---|---|---|---|---|---|
+| 05/12/2026 | Ryzen 5 3600, 16 GB, Windows 10 Home 22H2 (sin Mica) | 3,5 MB | 493 ms (559/493/507/493/491) | 94,9 MB (comprometida 264,8 MB; exe + 6 procesos WebView2) | — | 7,2 MB (comprometida 8,9 MB), 0 WebView2 | 0,00 % |
+| 06/12/2026 (D-057) | Ryzen 5 3600, 16 GB, Windows 10 Home 22H2 (sin Mica) | 3,7 MB | 450 ms (531/448/457/450/446) | 69,5 MB (comprometida 101,5 MB; exe + 4 procesos WebView2) | 40,3 MB | 3,4 MB (comprometida 4,6 MB), 0 WebView2 | 0,00 % |
+| Presupuesto | | ≤ 15 MB | ≤ 1 s | ≤ 120 MB (objetivo) | ≤ 60 MB (objetivo) | ≤ 15 MB | ≈ 0 % |
 
 ## Comprobación manual contra Discord: `live-check`
 

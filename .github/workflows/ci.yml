@@ -56,6 +56,11 @@ jobs:
       - name: Rust · clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+      # Todas las plataformas: el test del árbol de dependencias usa `cargo tree --offline`
+      # también para ARM64, cuyas crates no descarga el resto de pasos.
+      - name: Rust · descargar dependencias
+        run: cargo fetch --locked
+
       - name: Rust · tests
         shell: pwsh
         # Los fallos salen también como anotaciones (visibles sin descargar los logs).

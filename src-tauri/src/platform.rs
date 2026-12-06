@@ -269,6 +269,36 @@ pub(crate) fn webview2_missing_dialog(lang: Lang) {
     }
 }
 
+/// Pide a WebView2 que gaste poca memoria (`low`) o la normal. Con la ventana minimizada
+/// suelta cachés y recorta sus procesos; al restaurarla vuelve a lo normal. No suspende la
+/// página: los eventos y los temporizadores de la UI siguen funcionando.
+pub(crate) fn webview_memory_low<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>, low: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+        ICoreWebView2_19,
+    };
+    use windows::core::Interface;
+
+    let level = if low {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+    } else {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+    };
+    let result = window.with_webview(move |webview| {
+        // SAFETY: llamadas COM sobre el controlador vivo que entrega Tauri, en el hilo de
+        // la UI. Una WebView2 antigua sin `ICoreWebView2_19` hace fallar `cast` (se ignora).
+        let applied = unsafe { webview.controller().CoreWebView2() }
+            .and_then(|core| core.cast::<ICoreWebView2_19>())
+            .and_then(|core| unsafe { core.SetMemoryUsageTargetLevel(level) });
+        if let Err(error) = applied {
+            tracing::debug!(%error, "WebView2 no admite el nivel de memoria");
+        }
+    });
+    if let Err(error) = result {
+        tracing::debug!(%error, "no se pudo cambiar el nivel de memoria de WebView2");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
