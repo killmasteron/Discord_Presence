@@ -21,6 +21,16 @@ export function thumbnailFor(image: string): string | null {
   return /^[a-z0-9-]+\.png$/.test(file) ? (THUMBNAILS[`./assets/presets/${file}`] ?? null) : null;
 }
 
+/** Qué dibujar para una imagen: el icono propio de un preset incluido o, si el usuario lo
+ *  permite (D-058), la URL `https://` tal cual. Las claves de asset nunca se descargan
+ *  (D-015) y una URL con marcadores `{…}` sin resolver tampoco. */
+export function imageSource(image: string, loadImages: boolean): string | null {
+  const builtin = thumbnailFor(image);
+  if (builtin) return builtin;
+  const url = image.trim();
+  return loadImages && /^https:\/\/[^\s{}]+$/i.test(url) ? url : null;
+}
+
 const off = <T>(value: T) => ({ enabled: false, value });
 const on = <T>(value: T) => ({ enabled: true, value });
 

@@ -13,7 +13,8 @@
 
   import type { PresetView } from '../bindings/PresetView';
   import { t } from '../i18n/index.svelte';
-  import { summary, thumbnailFor } from '../presets';
+  import { imageSource, summary } from '../presets';
+  import { app } from '../stores/app.svelte';
 
   interface Props {
     preset: PresetView;
@@ -34,9 +35,12 @@
   const line = $derived(summary(p.preset));
   const KIND_ICON = { playing: Gamepad, listening: Headphones, watching: Tv, competing: Trophy };
   const KindIcon = $derived(KIND_ICON[p.preset.activity.kind]);
+  /** URL que no se pudo cargar: se vuelve al icono del tipo. */
+  let failed = $state<string | null>(null);
   const thumbnail = $derived.by(() => {
     const image = p.preset.activity.largeImage;
-    return image.enabled ? thumbnailFor(image.value.image) : null;
+    if (!image.enabled || image.value.image === failed) return null;
+    return imageSource(image.value.image, app.config?.showImages ?? true);
   });
 
   function keydown(event: KeyboardEvent): void {
@@ -70,7 +74,15 @@
       class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-surface-2 text-ink-muted"
       aria-hidden="true"
     >
-      {#if thumbnail}<img src={thumbnail} alt="" class="size-full" />{:else}<KindIcon size={18} />{/if}
+      {#if thumbnail}<img
+          src={thumbnail}
+          alt=""
+          class="size-full object-cover"
+          referrerpolicy="no-referrer"
+          onerror={() => {
+            failed = p.preset.activity.largeImage.value.image;
+          }}
+        />{:else}<KindIcon size={18} />{/if}
     </span>
     <div class="min-w-0 flex-1">
       <h3 class="truncate text-[15px] font-semibold">{p.preset.title}</h3>

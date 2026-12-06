@@ -343,6 +343,10 @@ Revisa D-052. La vista previa puede cargar las imágenes `https://` de los prese
 
 Discord guarda una URL externa como `mp:external/<firma>/https/<host>/<ruta>` con el `?` codificado (`%3F`). Lanyard (lanyard-profile-readme) rehace la URL quitando el prefijo y pide `…/ruta%3Fq%3D…`, que el servidor no reconoce (404): las URL con parámetros se ven en Discord, pero no en Lanyard. No se puede arreglar desde aquí sin un proxy propio; el editor avisa en el campo cuando la URL lleva `?`. — **Aceptada**
 
+## D-059 · Iniciar la rotación pasa a automático
+
+La rotación solo actúa en modo automático (proceso > horario > rotación), y activar un preset a mano pasa a manual: con el interruptor encendido la rotación no hacía nada sin avisar. Ahora iniciarla (en Automatización o con el botón del panel de estado) pasa también a automático; detenerla vuelve a manual si no quedan horarios ni reglas por proceso activos. Si la lista está vacía, la rotación queda encendida a la espera y empieza al elegir el primer preset. Activar un preset a mano la detiene, como antes. — **Aceptada**
+
 ## Justificación de dependencias
 
 Regla: cada crate o paquete npm necesita una línea aquí con su motivo y la alternativa sin dependencia considerada.

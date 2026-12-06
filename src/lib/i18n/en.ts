@@ -40,6 +40,7 @@ export const en: Dict = {
     notSent: 'Not sent: fix the preset',
     rejected: 'Discord rejected the activity: {message}',
     nextRotation: 'Next change in {time}',
+    rotationEmpty: 'Pick which presets rotate and the rotation will start.',
   },
   actions: {
     activate: 'Activate',
@@ -48,6 +49,8 @@ export const en: Dict = {
     pause: 'Pause',
     resume: 'Resume',
     next: 'Next preset',
+    rotationStart: 'Start rotation',
+    rotationStop: 'Stop rotation',
     edit: 'Edit',
     duplicate: 'Duplicate',
     delete: 'Delete',

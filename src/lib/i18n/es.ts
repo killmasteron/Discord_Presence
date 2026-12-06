@@ -42,6 +42,7 @@ export const es = {
     notSent: 'No se envía: corrige el preset',
     rejected: 'Discord rechazó la actividad: {message}',
     nextRotation: 'Siguiente cambio en {time}',
+    rotationEmpty: 'Elige qué presets rotan y la rotación empezará.',
   },
   actions: {
     activate: 'Activar',
@@ -50,6 +51,8 @@ export const es = {
     pause: 'Pausar',
     resume: 'Reanudar',
     next: 'Siguiente preset',
+    rotationStart: 'Iniciar rotación',
+    rotationStop: 'Detener rotación',
     edit: 'Editar',
     duplicate: 'Duplicar',
     delete: 'Eliminar',

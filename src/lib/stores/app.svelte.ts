@@ -35,6 +35,33 @@ class AppStore {
     return this.status?.effective?.id ?? null;
   }
 
+  /** ¿Está rotando? La rotación solo actúa en modo automático (D-059). */
+  get rotating(): boolean {
+    return this.config?.rotation.enabled === true && this.snapshot?.state.mode === 'automatic';
+  }
+
+  /**
+   * Inicia o detiene la rotación. Iniciarla pasa a automático, porque en manual no rota
+   * (D-059); detenerla vuelve a manual si no quedan horarios ni reglas por proceso. Da
+   * `'empty'` si no hay presets en la lista (la rotación queda activada, sin modo nuevo).
+   */
+  async setRotation(on: boolean): Promise<'ok' | 'empty' | 'error'> {
+    const config = this.config;
+    if (!config) return 'error';
+    if (!(await this.updateConfig({ rotation: { ...config.rotation, enabled: on } }))) return 'error';
+    const mode = this.snapshot?.state.mode;
+    if (on) {
+      if (!config.rotation.presets.some((id) => this.preset(id))) return 'empty';
+      if (mode !== 'automatic' && !(await attempt(() => api.setMode('automatic')))) return 'error';
+    } else {
+      const rules = [...config.schedules, ...config.processRules].some((r) => r.enabled);
+      if (mode === 'automatic' && !rules && !(await attempt(() => api.setMode('manual')))) {
+        return 'error';
+      }
+    }
+    return 'ok';
+  }
+
   #unlisten: (() => void)[] = [];
 
   async init(): Promise<void> {

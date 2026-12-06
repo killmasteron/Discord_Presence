@@ -3,6 +3,7 @@
   import Pause from '@lucide/svelte/icons/pause';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Play from '@lucide/svelte/icons/play';
+  import Repeat from '@lucide/svelte/icons/repeat';
   import Search from '@lucide/svelte/icons/search';
   import Settings from '@lucide/svelte/icons/settings';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
@@ -13,6 +14,7 @@
   import { api } from '../api';
   import { type Key, t } from '../i18n/index.svelte';
   import { app, attempt } from '../stores/app.svelte';
+  import { toasts } from '../stores/toasts.svelte';
   import { ui, type View } from '../stores/ui.svelte';
   import StatusPill from './StatusPill.svelte';
 
@@ -35,6 +37,12 @@
   const effective = $derived(app.status?.effective ?? null);
   const shown = $derived(app.preset(effective?.id));
   const automatic = $derived(app.snapshot?.state.mode === 'automatic');
+
+  async function toggleRotation(): Promise<void> {
+    if ((await app.setRotation(!app.rotating)) !== 'empty') return;
+    ui.open('automation');
+    toasts.push('info', t('status.rotationEmpty'));
+  }
 </script>
 
 <aside class="flex w-[220px] shrink-0 flex-col gap-1 border-r border-line bg-surface-1/60 p-3">
@@ -95,6 +103,14 @@
             aria-hidden="true"
           />{t('actions.pause')}{/if}
       </button>
+      <button
+        type="button"
+        class="pf-icon-btn {app.rotating ? 'bg-accent-soft text-accent-ink' : ''}"
+        aria-pressed={app.rotating}
+        aria-label={t(app.rotating ? 'actions.rotationStop' : 'actions.rotationStart')}
+        title={t(app.rotating ? 'actions.rotationStop' : 'actions.rotationStart')}
+        onclick={() => void toggleRotation()}><Repeat size={15} /></button
+      >
       {#if automatic}
         <button
           type="button"

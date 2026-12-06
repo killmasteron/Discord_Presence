@@ -62,7 +62,22 @@
   function toggleRotationPreset(id: string, on: boolean): void {
     if (!config) return;
     const list = config.rotation.presets.filter((p) => p !== id);
-    update({ rotation: { ...config.rotation, presets: on ? [...list, id] : list } });
+    const presets = on ? [...list, id] : list;
+    const enabled = config.rotation.enabled;
+    void app.updateConfig({ rotation: { ...config.rotation, presets } }).then(async (ok) => {
+      // Rotación activada esperando presets: con el primero empieza (en manual no rota).
+      if (ok && enabled && on && mode === 'manual') await attempt(() => api.setMode('automatic'));
+    });
+  }
+
+  /** Encendida si rota de verdad, o si espera a que se elijan presets. */
+  const rotationOn = $derived(
+    app.rotating ||
+      (config?.rotation.enabled === true && !config.rotation.presets.some((id) => app.preset(id))),
+  );
+
+  async function toggleRotation(on: boolean): Promise<void> {
+    if ((await app.setRotation(on)) === 'empty') toasts.push('info', t('status.rotationEmpty'));
   }
 
   // --- Horarios ---------------------------------------------------------------------
@@ -188,15 +203,13 @@
               <p class="text-xs text-ink-muted">{t('automation.rotationHint')}</p>
             </div>
             <Toggle
-              checked={config.rotation.enabled}
+              checked={rotationOn}
               label={t('automation.rotationEnabled')}
               hideLabel
-              onchange={(on: boolean) => {
-                update({ rotation: { ...config.rotation, enabled: on } });
-              }}
+              onchange={(on: boolean) => void toggleRotation(on)}
             />
           </div>
-          {#if config.rotation.enabled}
+          {#if rotationOn}
             <fieldset>
               <legend class="pf-label mb-2">{t('automation.rotationPresets')}</legend>
               <div class="grid grid-cols-2 gap-1.5">

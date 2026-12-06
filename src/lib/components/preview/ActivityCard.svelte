@@ -6,7 +6,7 @@
   import type { ImageView } from '../../bindings/ImageView';
   import type { UserView } from '../../bindings/UserView';
   import { formatClock } from '../../clock';
-  import { thumbnailFor } from '../../presets';
+  import { imageSource } from '../../presets';
   import { type Key, t } from '../../i18n/index.svelte';
 
   interface Props {
@@ -26,10 +26,7 @@
   /** Qué dibujar para una imagen: el icono propio de un preset incluido o, si el usuario lo
    *  permite, la URL `https://` tal cual. Las claves de asset nunca se descargan (D-015). */
   function sourceFor(image: string): string | null {
-    const builtin = thumbnailFor(image);
-    if (builtin) return builtin;
-    if (!loadImages || !/^https:\/\//i.test(image) || failed.includes(image)) return null;
-    return image;
+    return failed.includes(image) ? null : imageSource(image, loadImages);
   }
 
   let now = $state(Date.now());
