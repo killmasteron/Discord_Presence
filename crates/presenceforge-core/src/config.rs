@@ -129,6 +129,7 @@ pub struct Shortcuts {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase", default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[allow(clippy::struct_excessive_bools)] // ajustes independientes: cada uno es un interruptor
 pub struct Config {
     /// Versión del esquema.
     pub schema: u32,
@@ -144,6 +145,11 @@ pub struct Config {
     pub close_to_tray: bool,
     /// Mostrar el avatar de Discord en la vista previa (descarga de la CDN; D-014).
     pub show_avatar: bool,
+    /// Cargar en la vista previa las imágenes por URL `https://` (las descarga de su
+    /// servidor; D-058). Solo se escribe si está activo: así los archivos del esquema 1
+    /// se leen y se guardan sin cambios.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub show_images: bool,
     /// Onboarding completado.
     pub onboarding_done: bool,
     /// Rotación.
@@ -168,6 +174,7 @@ impl Default for Config {
             app_id: None,
             close_to_tray: true,
             show_avatar: false,
+            show_images: false,
             onboarding_done: false,
             rotation: Rotation::default(),
             schedules: Vec::new(),
@@ -332,12 +339,25 @@ mod tests {
     fn defaults_are_safe() {
         let c = Config::default();
         assert_eq!(c.theme, Theme::Dark);
-        assert!(c.close_to_tray && !c.show_avatar && !c.onboarding_done);
+        assert!(c.close_to_tray && !c.show_avatar && !c.show_images && !c.onboarding_done);
         assert!(!c.rotation.enabled);
         assert_eq!(c.app_id(), None);
         let s = State::default();
         assert_eq!(s.mode, Mode::Manual);
         assert!(s.manual_preset.is_none() && !s.paused);
+    }
+
+    #[test]
+    fn show_images_is_written_only_when_on() {
+        let off = serde_json::to_value(Config::default()).unwrap();
+        assert!(off.get("showImages").is_none());
+        let on = Config {
+            show_images: true,
+            ..Config::default()
+        };
+        let json = serde_json::to_string(&on).unwrap();
+        assert!(json.contains("\"showImages\":true"));
+        assert_eq!(serde_json::from_str::<Config>(&json).unwrap(), on);
     }
 
     #[test]

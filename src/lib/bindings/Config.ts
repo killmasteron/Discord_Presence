@@ -39,6 +39,12 @@ closeToTray: boolean,
  */
 showAvatar: boolean, 
 /**
+ * Cargar en la vista previa las imágenes por URL `https://` (las descarga de su
+ * servidor; D-058). Solo se escribe si está activo: así los archivos del esquema 1
+ * se leen y se guardan sin cambios.
+ */
+showImages: boolean, 
+/**
  * Onboarding completado.
  */
 onboardingDone: boolean, 

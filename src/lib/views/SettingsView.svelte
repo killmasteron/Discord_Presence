@@ -143,6 +143,15 @@
             onchange={(on: boolean) => void app.updateConfig({ showAvatar: on })}
           />
         {/snippet}
+        {@render row(t('settings.showImages'), t('settings.showImagesHint'), showImages)}
+        {#snippet showImages()}
+          <Toggle
+            checked={config.showImages}
+            label={t('settings.showImages')}
+            hideLabel
+            onchange={(on: boolean) => void app.updateConfig({ showImages: on })}
+          />
+        {/snippet}
       </section>
 
       <section class="pf-card flex flex-col gap-4 p-5" aria-labelledby="set-appearance">

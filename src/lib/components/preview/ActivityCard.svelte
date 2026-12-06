@@ -14,9 +14,23 @@
     variant: 'profile' | 'popout';
     theme: 'dark' | 'light';
     user?: UserView | null;
+    /** Cargar las imágenes por URL `https://` (Ajustes; D-058). */
+    loadImages?: boolean;
   }
 
-  let { activity, variant, theme, user = null }: Props = $props();
+  let { activity, variant, theme, user = null, loadImages = false }: Props = $props();
+
+  /** URL que no se pudieron cargar: se vuelve al hueco con el dominio. */
+  let failed = $state<string[]>([]);
+
+  /** Qué dibujar para una imagen: el icono propio de un preset incluido o, si el usuario lo
+   *  permite, la URL `https://` tal cual. Las claves de asset nunca se descargan (D-015). */
+  function sourceFor(image: string): string | null {
+    const builtin = thumbnailFor(image);
+    if (builtin) return builtin;
+    if (!loadImages || !/^https:\/\//i.test(image) || failed.includes(image)) return null;
+    return image;
+  }
 
   let now = $state(Date.now());
   onMount(() => {
@@ -72,7 +86,7 @@
     return `${t(KIND[activity.kind])} ${shown}`;
   });
 
-  /** Pie de la imagen: la clave del asset o el dominio de la URL (no se descarga). */
+  /** Pie de la imagen sin cargar: la clave del asset o el dominio de la URL. */
   function caption(image: string): string {
     if (!/^https?:\/\//i.test(image)) return image || '—';
     try {
@@ -86,14 +100,23 @@
 
 {#snippet asset(image: ImageView | null, small: boolean)}
   {#if image}
+    {@const src = sourceFor(image.image)}
     <span
       class="asset {small ? 'asset-small' : 'asset-large'}"
       title={image.text ?? undefined}
       aria-label={image.text ?? (small ? t('editor.smallImage') : t('editor.largeImage'))}
       role="img"
     >
-      {#if thumbnailFor(image.image)}
-        <img class="asset-img" src={thumbnailFor(image.image)} alt="" />
+      {#if src}
+        <img
+          class="asset-img"
+          {src}
+          alt=""
+          referrerpolicy="no-referrer"
+          onerror={() => {
+            failed = [...failed, image.image];
+          }}
+        />
       {:else}
         <ImageIcon size={small ? 10 : 22} aria-hidden="true" />
         {#if !small}<span class="asset-key">{caption(image.image)}</span>{/if}
@@ -224,6 +247,7 @@
     width: 100%;
     height: 100%;
     border-radius: inherit;
+    object-fit: cover;
   }
   .asset-key {
     max-width: 64px;

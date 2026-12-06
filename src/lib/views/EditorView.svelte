@@ -21,7 +21,7 @@
   import ActivityCard from '../components/preview/ActivityCard.svelte';
   import Toggle from '../components/Toggle.svelte';
   import { type Key, t } from '../i18n/index.svelte';
-  import { toPreset } from '../presets';
+  import { thumbnailFor, toPreset } from '../presets';
   import { app, attempt, request } from '../stores/app.svelte';
   import { ui } from '../stores/ui.svelte';
   import { isAppId, templateIssueText } from '../status';
@@ -40,6 +40,18 @@
 
   let draft = $state<Preset | null>(null);
   let preview = $state<PreviewView | null>(null);
+
+  /** Discord guarda la URL de una imagen externa con el `?` codificado
+   *  (`mp:external/…/https/host/ruta%3Fq%3D…`): quien rehace la URL desde ahí (Lanyard)
+   *  pide otra ruta y recibe un 404. */
+  const hasQuery = (image: string) => /^https?:\/\/[^?#]*\?/i.test(image.trim());
+
+  /** ¿La vista previa tiene alguna imagen por URL que solo se vería cargándola? */
+  function hasExternalImage(view: PreviewView): boolean {
+    return [view.activity.largeImage, view.activity.smallImage].some(
+      (image) => image !== null && /^https:\/\//i.test(image.image) && !thumbnailFor(image.image),
+    );
+  }
   let saveState = $state<'idle' | 'pending' | 'saved' | 'error'>('idle');
   let previewVariant = $state<'profile' | 'popout'>('profile');
   let previewTheme = $state<'dark' | 'light'>('dark');
@@ -405,7 +417,12 @@
       {@render sendToggle(image, label, prefix)}
     </div>
     {#if image.enabled}
-      <FormField id="{prefix}-image" label={t('editor.image')} issues={issuesFor(`assets.${prefix}_image`)}>
+      <FormField
+        id="{prefix}-image"
+        label={t('editor.image')}
+        issues={issuesFor(`assets.${prefix}_image`)}
+        extra={hasQuery(image.value.image) ? [t('editor.imageQuery')] : []}
+      >
         <input
           id="{prefix}-image"
           class="pf-input"
@@ -901,7 +918,19 @@
           variant={previewVariant}
           theme={previewTheme}
           user={app.status?.user ?? null}
+          loadImages={app.config?.showImages ?? false}
         />
+        {#if !app.config?.showImages && hasExternalImage(preview)}
+          <p class="flex items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>{t('editor.previewImagesOff')}</span>
+            <button
+              type="button"
+              class="shrink-0 font-medium text-accent-ink hover:underline"
+              onclick={() => void app.updateConfig({ showImages: true })}
+              >{t('editor.previewImagesOn')}</button
+            >
+          </p>
+        {/if}
         <div
           class="flex items-start gap-2 rounded-md p-2.5 text-sm {preview.valid
             ? 'bg-success-soft'

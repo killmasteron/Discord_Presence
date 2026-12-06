@@ -132,6 +132,8 @@ export const es = {
     image: 'Clave de asset o URL https://',
     imageText: 'Texto al pasar el ratón',
     imageUrl: 'Enlace al pulsar',
+    imageQuery:
+      'Esta URL lleva parámetros (?…). Discord la muestra, pero Lanyard y otros visores externos no pueden cargarla: usa un enlace directo a la imagen, sin «?».',
     time: 'Mostrar',
     timeNone: 'Nada',
     timeSinceActivation: 'Tiempo desde que se activa',
@@ -176,6 +178,8 @@ export const es = {
     previewDark: 'Oscuro',
     previewLight: 'Claro',
     payload: 'JSON que se enviará',
+    previewImagesOff: 'Las imágenes por URL no se cargan en la vista previa.',
+    previewImagesOn: 'Cargarlas',
     previewElapsed: '{time} transcurrido',
     previewLeft: 'quedan {time}',
     previewProgress: 'Progreso: {elapsed} de {total}',
@@ -275,6 +279,9 @@ export const es = {
     appIdInvalid: 'Debe tener entre 17 y 20 cifras',
     showAvatar: 'Mostrar mi avatar en la vista previa',
     showAvatarHint: 'Descarga la imagen desde el CDN de Discord. Desactivado por defecto.',
+    showImages: 'Cargar las imágenes por URL en la vista previa',
+    showImagesHint:
+      'Las descarga del servidor de cada URL https://, que verá tu IP. Las claves de asset no se pueden mostrar. Desactivado por defecto.',
     behavior: 'Comportamiento',
     closeToTray: 'Al cerrar, seguir en la bandeja',
     closeToTrayHint: 'La ventana se destruye para liberar memoria; la presencia sigue.',
@@ -309,7 +316,7 @@ export const es = {
     never: 'Lo que nunca hace',
     neverItems: [
       'No pide ni usa tu token, contraseña ni sesión de Discord.',
-      'No usa la API web de Discord ni envía tus datos a ningún servidor (el avatar opcional solo se descarga del CDN de Discord si lo activas).',
+      'No usa la API web de Discord ni envía tus datos a ningún servidor (el avatar y las imágenes de la vista previa solo se descargan si lo activas en Ajustes).',
       'No modifica Discord, no inyecta código ni lee la memoria de otros programas.',
       'No envía telemetría.',
     ],

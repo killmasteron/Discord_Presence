@@ -130,6 +130,8 @@ export const en: Dict = {
     image: 'Asset key or https:// URL',
     imageText: 'Hover text',
     imageUrl: 'Link on click',
+    imageQuery:
+      'This URL has parameters (?…). Discord shows it, but Lanyard and other external viewers can’t load it: use a direct link to the image, without “?”.',
     time: 'Show',
     timeNone: 'Nothing',
     timeSinceActivation: 'Time since activation',
@@ -175,6 +177,8 @@ export const en: Dict = {
     previewLight: 'Light',
     previewElapsed: '{time} elapsed',
     previewLeft: '{time} left',
+    previewImagesOff: 'Images from URLs aren’t loaded in the preview.',
+    previewImagesOn: 'Load them',
     previewProgress: 'Progress: {elapsed} of {total}',
     previewParty: '({current} of {max})',
     previewAppName: 'Your application',
@@ -273,6 +277,9 @@ export const en: Dict = {
     appIdInvalid: 'Must have 17 to 20 digits',
     showAvatar: 'Show my avatar in the preview',
     showAvatarHint: 'Downloads the image from Discord’s CDN. Off by default.',
+    showImages: 'Load images from URLs in the preview',
+    showImagesHint:
+      'Downloads them from each https:// URL’s server, which will see your IP. Asset keys can’t be shown. Off by default.',
     behavior: 'Behavior',
     closeToTray: 'Keep running in the tray when closed',
     closeToTrayHint: 'The window is destroyed to free memory; the presence stays.',
@@ -307,7 +314,7 @@ export const en: Dict = {
     never: 'What it never does',
     neverItems: [
       'It never asks for or uses your Discord token, password or session.',
-      'It never uses the Discord web API or sends your data to any server (the optional avatar is only downloaded from the Discord CDN if you turn it on).',
+      'It never uses the Discord web API or sends your data to any server (the avatar and preview images are only downloaded if you turn them on in Settings).',
       'It never modifies Discord, injects code or reads other programs’ memory.',
       'It sends no telemetry.',
     ],

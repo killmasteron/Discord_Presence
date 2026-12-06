@@ -30,7 +30,7 @@ Lo mismo que la pantalla **Seguridad** de la app, con más detalle técnico. La 
 |---|---|
 | Solo `SET_ACTIVITY` | El protocolo del núcleo solo sabe construir ese comando (`protocol.rs`). La E2E comprueba que por el pipe no pasa nada más. |
 | Nada prohibido en el código | El test `no_forbidden_apis` recorre todo el código y falla si aparecen tokens, cabeceras `Authorization`, el Gateway, la API REST, `leveldb`, `Local Storage`, las APIs de leer o escribir memoria de otros procesos, clientes HTTP o WebSocket, `fetch(` o cualquier comando RPC distinto de `SET_ACTIVITY`. |
-| Sin red desde la UI | CSP estricta: `connect-src` solo admite el IPC de Tauri; `img-src` solo el CDN de Discord (para el avatar). La UI no tiene permisos de sistema de archivos, shell ni HTTP. |
+| Sin red desde la UI | CSP estricta: `connect-src` solo admite el IPC de Tauri; `img-src` admite `https:` para el avatar y las imágenes de la vista previa, que solo se piden si el usuario lo activa en Ajustes (D-014, D-058). La UI no tiene permisos de sistema de archivos, shell ni HTTP. |
 | Límite de frecuencia | El limitador vive en el núcleo; lo prueban tests con reloj simulado y ráfagas de cambios (`limiter.rs`, `ipc_integration.rs`). |
 | Pruebas sin Discord real | Ningún test automático habla con Discord. Usan un pipe simulado con prefijo propio (`docs/TESTING.md`). |
 | Dependencias | `cargo deny` y `cargo audit` en la CI. Cada dependencia está justificada en `DECISIONS.md`. |
