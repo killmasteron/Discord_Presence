@@ -40,10 +40,11 @@ closeToTray: boolean,
 showAvatar: boolean, 
 /**
  * Cargar en la vista previa las imágenes por URL `https://` (las descarga de su
- * servidor; D-058). Solo se escribe si está activo: así los archivos del esquema 1
- * se leen y se guardan sin cambios.
+ * servidor; D-058). Activo por defecto y solo se escribe si está desactivado: así los
+ * archivos del esquema 1 se leen y se guardan sin cambios.
+ * Como `true` no se escribe, la UI lo recibe opcional (ausente = activo).
  */
-showImages: boolean, 
+showImages?: boolean, 
 /**
  * Onboarding completado.
  */

@@ -46,6 +46,9 @@
    *  pide otra ruta y recibe un 404. */
   const hasQuery = (image: string) => /^https?:\/\/[^?#]*\?/i.test(image.trim());
 
+  /** Imágenes por URL en la vista previa: activas salvo que se desactiven (D-058). */
+  const imagesOn = $derived(app.config?.showImages ?? true);
+
   /** ¿La vista previa tiene alguna imagen por URL que solo se vería cargándola? */
   function hasExternalImage(view: PreviewView): boolean {
     return [view.activity.largeImage, view.activity.smallImage].some(
@@ -918,9 +921,9 @@
           variant={previewVariant}
           theme={previewTheme}
           user={app.status?.user ?? null}
-          loadImages={app.config?.showImages ?? false}
+          loadImages={imagesOn}
         />
-        {#if !app.config?.showImages && hasExternalImage(preview)}
+        {#if !imagesOn && hasExternalImage(preview)}
           <p class="flex items-center justify-between gap-2 text-xs text-ink-muted">
             <span>{t('editor.previewImagesOff')}</span>
             <button

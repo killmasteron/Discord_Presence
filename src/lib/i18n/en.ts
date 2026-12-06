@@ -279,7 +279,7 @@ export const en: Dict = {
     showAvatarHint: 'Downloads the image from Discord’s CDN. Off by default.',
     showImages: 'Load images from URLs in the preview',
     showImagesHint:
-      'Downloads them from each https:// URL’s server, which will see your IP. Asset keys can’t be shown. Off by default.',
+      'Downloads them from each https:// URL’s server, which will see your IP. Asset keys can’t be shown. On by default.',
     behavior: 'Behavior',
     closeToTray: 'Keep running in the tray when closed',
     closeToTrayHint: 'The window is destroyed to free memory; the presence stays.',
@@ -314,7 +314,7 @@ export const en: Dict = {
     never: 'What it never does',
     neverItems: [
       'It never asks for or uses your Discord token, password or session.',
-      'It never uses the Discord web API or sends your data to any server (the avatar and preview images are only downloaded if you turn them on in Settings).',
+      'It never uses the Discord web API or sends your data to any server (the avatar is only downloaded from Discord’s CDN if you turn it on; preview images from URLs come from their own server, and you can turn that off in Settings).',
       'It never modifies Discord, injects code or reads other programs’ memory.',
       'It sends no telemetry.',
     ],

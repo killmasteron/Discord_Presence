@@ -125,6 +125,12 @@ pub struct Shortcuts {
     pub next: Option<String>,
 }
 
+// `skip_serializing_if` recibe la referencia.
+#[allow(clippy::trivially_copy_pass_by_ref)]
+const fn is_true(value: &bool) -> bool {
+    *value
+}
+
 /// Configuración del usuario.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase", default)]
@@ -146,9 +152,11 @@ pub struct Config {
     /// Mostrar el avatar de Discord en la vista previa (descarga de la CDN; D-014).
     pub show_avatar: bool,
     /// Cargar en la vista previa las imágenes por URL `https://` (las descarga de su
-    /// servidor; D-058). Solo se escribe si está activo: así los archivos del esquema 1
-    /// se leen y se guardan sin cambios.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    /// servidor; D-058). Activo por defecto y solo se escribe si está desactivado: así los
+    /// archivos del esquema 1 se leen y se guardan sin cambios.
+    /// Como `true` no se escribe, la UI lo recibe opcional (ausente = activo).
+    #[serde(skip_serializing_if = "is_true")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub show_images: bool,
     /// Onboarding completado.
     pub onboarding_done: bool,
@@ -174,7 +182,7 @@ impl Default for Config {
             app_id: None,
             close_to_tray: true,
             show_avatar: false,
-            show_images: false,
+            show_images: true,
             onboarding_done: false,
             rotation: Rotation::default(),
             schedules: Vec::new(),
@@ -339,7 +347,7 @@ mod tests {
     fn defaults_are_safe() {
         let c = Config::default();
         assert_eq!(c.theme, Theme::Dark);
-        assert!(c.close_to_tray && !c.show_avatar && !c.show_images && !c.onboarding_done);
+        assert!(c.close_to_tray && !c.show_avatar && c.show_images && !c.onboarding_done);
         assert!(!c.rotation.enabled);
         assert_eq!(c.app_id(), None);
         let s = State::default();
@@ -348,16 +356,16 @@ mod tests {
     }
 
     #[test]
-    fn show_images_is_written_only_when_on() {
-        let off = serde_json::to_value(Config::default()).unwrap();
-        assert!(off.get("showImages").is_none());
-        let on = Config {
-            show_images: true,
+    fn show_images_is_written_only_when_off() {
+        let on = serde_json::to_value(Config::default()).unwrap();
+        assert!(on.get("showImages").is_none());
+        let off = Config {
+            show_images: false,
             ..Config::default()
         };
-        let json = serde_json::to_string(&on).unwrap();
-        assert!(json.contains("\"showImages\":true"));
-        assert_eq!(serde_json::from_str::<Config>(&json).unwrap(), on);
+        let json = serde_json::to_string(&off).unwrap();
+        assert!(json.contains("\"showImages\":false"));
+        assert_eq!(serde_json::from_str::<Config>(&json).unwrap(), off);
     }
 
     #[test]

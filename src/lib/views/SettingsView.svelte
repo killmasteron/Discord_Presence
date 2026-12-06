@@ -146,7 +146,7 @@
         {@render row(t('settings.showImages'), t('settings.showImagesHint'), showImages)}
         {#snippet showImages()}
           <Toggle
-            checked={config.showImages}
+            checked={config.showImages ?? true}
             label={t('settings.showImages')}
             hideLabel
             onchange={(on: boolean) => void app.updateConfig({ showImages: on })}

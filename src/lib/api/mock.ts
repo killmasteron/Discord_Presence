@@ -45,7 +45,7 @@ export function defaultConfig(): Config {
     appId: null,
     closeToTray: true,
     showAvatar: false,
-    showImages: false,
+    showImages: true,
     onboardingDone: true,
     rotation: { enabled: false, presets: [], intervalSecs: 300, order: 'sequential' },
     schedules: [],

@@ -281,7 +281,7 @@ export const es = {
     showAvatarHint: 'Descarga la imagen desde el CDN de Discord. Desactivado por defecto.',
     showImages: 'Cargar las imágenes por URL en la vista previa',
     showImagesHint:
-      'Las descarga del servidor de cada URL https://, que verá tu IP. Las claves de asset no se pueden mostrar. Desactivado por defecto.',
+      'Las descarga del servidor de cada URL https://, que verá tu IP. Las claves de asset no se pueden mostrar. Activado por defecto.',
     behavior: 'Comportamiento',
     closeToTray: 'Al cerrar, seguir en la bandeja',
     closeToTrayHint: 'La ventana se destruye para liberar memoria; la presencia sigue.',
@@ -316,7 +316,7 @@ export const es = {
     never: 'Lo que nunca hace',
     neverItems: [
       'No pide ni usa tu token, contraseña ni sesión de Discord.',
-      'No usa la API web de Discord ni envía tus datos a ningún servidor (el avatar y las imágenes de la vista previa solo se descargan si lo activas en Ajustes).',
+      'No usa la API web de Discord ni envía tus datos a ningún servidor (el avatar solo se descarga del CDN de Discord si lo activas; las imágenes por URL de la vista previa, de su propio servidor, y puedes desactivarlo en Ajustes).',
       'No modifica Discord, no inyecta código ni lee la memoria de otros programas.',
       'No envía telemetría.',
     ],

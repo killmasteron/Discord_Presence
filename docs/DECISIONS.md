@@ -337,9 +337,9 @@ Medido con `tools/bench` y por proceso (working set privado). Cambios, sin tocar
 
 Resultado (Ryzen 5 3600, Windows 10): con ventana 98 → 69 MB (memoria comprometida 271 → 102 MB), minimizada ~40 MB, bandeja 7,2 → 3,4 MB; arranque 518 → 450 ms. — **Aceptada**
 
-## D-058 · Imágenes por URL en la vista previa, si el usuario lo pide
+## D-058 · Imágenes por URL en la vista previa
 
-Revisa D-052. La vista previa puede cargar las imágenes `https://` de los presets con el ajuste «Cargar las imágenes por URL en la vista previa» (desactivado por defecto; el editor ofrece activarlo junto a la vista previa). La CSP pasa a `img-src 'self' data: https:` y las imágenes se piden con `referrerpolicy="no-referrer"`; si una falla, vuelve el hueco con el dominio. Las claves de asset siguen sin mostrarse: haría falta la API REST (D-015).
+Revisa D-052. La vista previa puede cargar las imágenes `https://` de los presets con el ajuste «Cargar las imágenes por URL en la vista previa» (activado por defecto a petición del usuario: la URL la pega él y espera verla; se puede desactivar, y entonces el editor ofrece «Cargarlas» junto a la vista previa). En el archivo solo se escribe `showImages: false`, para que los archivos del esquema 1 sigan sin cambios. La CSP pasa a `img-src 'self' data: https:` y las imágenes se piden con `referrerpolicy="no-referrer"`; si una falla, vuelve el hueco con el dominio. Las claves de asset siguen sin mostrarse: haría falta la API REST (D-015).
 
 Discord guarda una URL externa como `mp:external/<firma>/https/<host>/<ruta>` con el `?` codificado (`%3F`). Lanyard (lanyard-profile-readme) rehace la URL quitando el prefijo y pide `…/ruta%3Fq%3D…`, que el servidor no reconoce (404): las URL con parámetros se ven en Discord, pero no en Lanyard. No se puede arreglar desde aquí sin un proxy propio; el editor avisa en el campo cuando la URL lleva `?`. — **Aceptada**
 
